@@ -627,16 +627,16 @@ router.post('/app/admin/pay-invoice', requireAdminApiAuth, async (req, res) => {
       }
     }
 
-    // Kirim notifikasi WA bukti bayar
+    // Kirim notifikasi WA bukti bayar (hanya jika notifikasi pembayaran lunas aktif)
     try {
-      if (customer && customer.phone) {
+      const settings = getSettingsWithCache();
+      const whatsappService = require('../services/whatsappService');
+      if (customer && customer.phone && whatsappService.isPaymentNotifEnabled(settings)) {
         const { sendWA, whatsappStatus } = await import('../services/whatsappBot.mjs');
         if (whatsappStatus && whatsappStatus.connection === 'open') {
-          const settings = getSettingsWithCache();
           const appUrl = (settings.public_base_url || '').replace(/\/$/, '');
           const portalUrl = appUrl ? `${appUrl}/customer` : '';
           const template = db.getAppSetting('whatsapp_payment_success_message', '');
-          const whatsappService = require('../services/whatsappService');
           const pkg = customer?.package_id ? customerSvc.getPackageById(customer.package_id) : null;
 
           const msg = whatsappService.formatPaymentSuccessMessage({
@@ -877,16 +877,16 @@ router.post('/app/collector/pay-bill', requireCollectorApiAuth, async (req, res)
         }
       }
 
-      // Kirim notifikasi WA
+      // Kirim notifikasi WA (hanya jika notifikasi pembayaran lunas aktif)
       try {
-        if (customer && customer.phone) {
+        const settings = getSettingsWithCache();
+        const whatsappService = require('../services/whatsappService');
+        if (customer && customer.phone && whatsappService.isPaymentNotifEnabled(settings)) {
           const { sendWA, whatsappStatus } = await import('../services/whatsappBot.mjs');
           if (whatsappStatus && whatsappStatus.connection === 'open') {
-            const settings = getSettingsWithCache();
             const appUrl = (settings.public_base_url || '').replace(/\/$/, '');
             const portalUrl = appUrl ? `${appUrl}/customer` : '';
             const template = db.getAppSetting('whatsapp_payment_success_message', '');
-            const whatsappService = require('../services/whatsappService');
             const pkg = customer?.package_id ? customerSvc.getPackageById(customer.package_id) : null;
 
             const msg = whatsappService.formatPaymentSuccessMessage({
@@ -4297,13 +4297,13 @@ router.post('/agent/pay-invoice', requireAgentApiAuth, express.json(), async (re
     try {
       const customer = customerSvc.getCustomerById(result.invoice.customer_id);
       const settings = getSettingsWithCache();
-      if (settings.whatsapp_enabled && customer && customer.phone) {
+      const whatsappService = require('../services/whatsappService');
+      if (whatsappService.isPaymentNotifEnabled(settings) && customer && customer.phone) {
         const { sendWA, whatsappStatus } = await import('../services/whatsappBot.mjs');
         if (whatsappStatus.connection === 'open') {
           const appUrl = (settings.public_base_url || '').replace(/\/$/, '');
           const portalUrl = appUrl ? `${appUrl}/customer` : '';
           const template = db.getAppSetting('whatsapp_payment_success_message', '');
-          const whatsappService = require('../services/whatsappService');
 
           const msg = whatsappService.formatPaymentSuccessMessage({
             customerName: customer.name,

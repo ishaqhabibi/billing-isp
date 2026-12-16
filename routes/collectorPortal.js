@@ -707,9 +707,9 @@ router.post('/payment-request', requireCollectorSession, express.urlencoded({ ex
         }
       }
 
-      // Send WhatsApp notification to customer
-      if (customer && customer.phone) {
-        const allSettings = getSettings();
+      // Send WhatsApp notification to customer (hanya jika notifikasi pembayaran lunas diaktifkan)
+      const allSettings = getSettings();
+      if (customer && customer.phone && whatsappService.isPaymentNotifEnabled(allSettings)) {
         const appUrl = (allSettings.public_base_url || '').replace(/\/$/, '');
         const portalUrl = appUrl ? `${appUrl}/customer` : '';
         const template = db.getAppSetting('whatsapp_payment_success_message', '');
@@ -760,6 +760,32 @@ router.post('/payment-request', requireCollectorSession, express.urlencoded({ ex
   if (req.body.search) qs.set('search', String(req.body.search));
   const suffix = qs.toString() ? ('?' + qs.toString()) : '';
   res.redirect('/collector' + suffix);
+});
+
+// ─── INVOICE PDF DOWNLOAD ROUTE (UNTUK PETUGAS KOLEKTOR / BILLING) ──────────
+router.get('/invoice/:id/pdf', requireCollectorSession, async (req, res) => {
+  try {
+    const invoiceId = Number(req.params.id || 0);
+    const inv = billingSvc.getInvoiceById(invoiceId);
+    if (!inv) return res.status(404).send('Invoice tidak ditemukan');
+
+    const customer = customerSvc.getCustomerById(inv.customer_id);
+    if (!customer) return res.status(404).send('Data pelanggan tidak ditemukan');
+
+    const settings = getSettings();
+    const pdfBuffer = await pdfSvc.generateInvoicePdfBuffer(inv, customer, settings);
+    const safeName = (customer.name || 'Pelanggan').replace(/[^a-zA-Z0-9]/g, '_');
+    const filename = `Invoice_INV-${String(inv.id).padStart(4, '0')}_${safeName}.pdf`;
+    const disposition = (req.query.download === '1' || req.query.download === 'true') ? 'attachment' : 'inline';
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `${disposition}; filename="${filename}"`,
+      'Content-Length': pdfBuffer.length
+    });
+    return res.send(pdfBuffer);
+  } catch (err) {
+    return res.status(500).send('Gagal generate PDF invoice: ' + err.message);
+  }
 });
 
 // ─── THERMAL RECEIPT PRINT ROUTE (58mm/80mm Bluetooth Printer) ───────────────

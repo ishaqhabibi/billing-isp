@@ -4395,6 +4395,7 @@
                     <th style="padding:8px 10px;">Nominal</th>
                     <th style="padding:8px 10px;">Status</th>
                     <th style="padding:8px 10px;">Tanggal Bayar / Kasir</th>
+                    <th style="padding:8px 10px; text-align:right;">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="v_invoices_tbody"></tbody>
@@ -5922,14 +5923,19 @@ async function loadCustomerInvoices(customerId) {
             <td style="padding:9px 10px;font-weight:700;">${amountStr}</td>
             <td style="padding:9px 10px;"><span class="badge ${badgeClass}">${badgeText}</span></td>
             <td style="padding:9px 10px;color:var(--muted);">${extraInfo}</td>
+            <td style="padding:9px 10px;text-align:right;white-space:nowrap;">
+              <a href="/admin/billing/${inv.id}/pdf?download=1" target="_blank" class="btn btn-g btn-sm" style="font-size:11px;padding:3px 8px;" title="Unduh Invoice PDF">
+                <i class="bi bi-file-earmark-pdf text-danger"></i> PDF
+              </a>
+            </td>
           </tr>
         `;
       }).join('');
     } else {
-      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted);">Belum ada riwayat tagihan untuk pelanggan ini.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--muted);">Belum ada riwayat tagihan untuk pelanggan ini.</td></tr>`;
     }
   } catch (e) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:#ef4444;">Gagal memuat tagihan: ${e.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:#ef4444;">Gagal memuat tagihan: ${e.message}</td></tr>`;
   } finally {
     if (loadingEl) loadingEl.style.display = 'none';
     if (contentEl) contentEl.style.display = 'block';

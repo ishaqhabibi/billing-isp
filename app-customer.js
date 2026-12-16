@@ -557,7 +557,7 @@ async function trySendWaToBuyer(settings, phone, message, orderId) {
 }
 
 async function trySendWaPaymentSuccess(settings, invoiceId, methodLabel) {
-  if (!settings || !settings.whatsapp_enabled) return;
+  if (!whatsappService.isPaymentNotifEnabled(settings)) return;
   try {
     const inv = billingSvc.getInvoiceById(invoiceId);
     if (!inv) return;
@@ -591,8 +591,7 @@ async function trySendWaPaymentSuccess(settings, invoiceId, methodLabel) {
     await sendWA(phone, msg);
 
     // Kirim file dokumen PDF Invoice otomatis jika diaktifkan di pengaturan
-    const sendPdf = settings.whatsapp_send_pdf_invoice === true || settings.whatsapp_send_pdf_invoice === 'true' || settings.whatsapp_send_pdf_invoice === 1;
-    if (sendPdf && typeof whatsappService.sendInvoicePdfWhatsApp === 'function') {
+    if (whatsappService.isPaymentPdfWaEnabled(settings) && typeof whatsappService.sendInvoicePdfWhatsApp === 'function') {
       const customer = customerSvc.getCustomerById(inv.customer_id);
       await whatsappService.sendInvoicePdfWhatsApp(phone, inv, customer, settings);
     }

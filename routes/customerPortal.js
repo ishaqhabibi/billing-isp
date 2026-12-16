@@ -3962,43 +3962,44 @@ router.post('/payment/callback', express.json({
 
         const customer = customerSvc.getCustomerById(checkInv.customer_id);
         
-        try {
-          const { sendWA, whatsappStatus } = await import('../services/whatsappBot.mjs');
-          if (whatsappStatus.connection !== 'open') {
-            throw new Error('Bot WhatsApp belum terhubung');
-          }
-          if (!customer.phone) {
-            throw new Error('Nomor WhatsApp pelanggan kosong');
-          }
-          const appUrl = (getSettingsWithCache().public_base_url || appUrlFromReq(req) || '').replace(/\/$/, '');
-          const portalUrl = `${appUrl}/customer`;
-          const template = db.getAppSetting('whatsapp_payment_success_message', '');
+        if (whatsappService.isPaymentNotifEnabled(settings)) {
+          try {
+            const { sendWA, whatsappStatus } = await import('../services/whatsappBot.mjs');
+            if (whatsappStatus.connection !== 'open') {
+              throw new Error('Bot WhatsApp belum terhubung');
+            }
+            if (!customer.phone) {
+              throw new Error('Nomor WhatsApp pelanggan kosong');
+            }
+            const appUrl = (getSettingsWithCache().public_base_url || appUrlFromReq(req) || '').replace(/\/$/, '');
+            const portalUrl = `${appUrl}/customer`;
+            const template = db.getAppSetting('whatsapp_payment_success_message', '');
 
-          const formattedMsg = whatsappService.formatPaymentSuccessMessage({
-            customerName: customer.name || checkInv.customer_name || 'Pelanggan',
-            invoiceId: checkInv.id,
-            customerUsername: customer.pppoe_username || customer.id || '-',
-            packageName: checkInv.package_name || '-',
-            periodMonth: checkInv.period_month,
-            periodYear: checkInv.period_year,
-            amount: checkInv.amount,
-            paymentMethod: gateway || 'Online Gateway',
-            paidAt: checkInv.paid_at || new Date(),
-            companyName: settings.company_header || 'ALIJAYA NET',
-            companyPhone: settings.company_phone || '',
-            portalUrl,
-            customTemplate: template
-          });
+            const formattedMsg = whatsappService.formatPaymentSuccessMessage({
+              customerName: customer.name || checkInv.customer_name || 'Pelanggan',
+              invoiceId: checkInv.id,
+              customerUsername: customer.pppoe_username || customer.id || '-',
+              packageName: checkInv.package_name || '-',
+              periodMonth: checkInv.period_month,
+              periodYear: checkInv.period_year,
+              amount: checkInv.amount,
+              paymentMethod: gateway || 'Online Gateway',
+              paidAt: checkInv.paid_at || new Date(),
+              companyName: settings.company_header || 'ALIJAYA NET',
+              companyPhone: settings.company_phone || '',
+              portalUrl,
+              customTemplate: template
+            });
 
-          await sendWA(customer.phone, formattedMsg);
+            await sendWA(customer.phone, formattedMsg);
 
-          // Kirim dokumen PDF Invoice otomatis jika diaktifkan di pengaturan
-          const sendPdf = settings.whatsapp_send_pdf_invoice === true || settings.whatsapp_send_pdf_invoice === 'true' || settings.whatsapp_send_pdf_invoice === 1;
-          if (sendPdf && typeof whatsappService.sendInvoicePdfWhatsApp === 'function') {
-            await whatsappService.sendInvoicePdfWhatsApp(customer.phone, checkInv, customer, settings);
+            // Kirim dokumen PDF Invoice otomatis jika diaktifkan di pengaturan
+            if (whatsappService.isPaymentPdfWaEnabled(settings) && typeof whatsappService.sendInvoicePdfWhatsApp === 'function') {
+              await whatsappService.sendInvoicePdfWhatsApp(customer.phone, checkInv, customer, settings);
+            }
+          } catch (waErr) {
+            logger.error(`[Webhook] Gagal kirim notif WA: ${waErr.message}`);
           }
-        } catch (waErr) {
-          logger.error(`[Webhook] Gagal kirim notif WA: ${waErr.message}`);
         }
 
         if (customer && customer.status === 'suspended') {

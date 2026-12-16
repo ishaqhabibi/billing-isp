@@ -300,9 +300,11 @@ async function trySendWhatsappPayment(customerPhone, message) {
 
 async function sendPaymentSuccessWA(customerPhone, customerName, periodText, amountText, paidBy, extraOpts = {}) {
   try {
+    const settings = getSettings();
+    if (!whatsappService.isPaymentNotifEnabled(settings)) return false;
+
     const defaultTemplate = whatsappService.DEFAULT_PAYMENT_SUCCESS_TEMPLATE;
     const template = db.getAppSetting('whatsapp_payment_success_message', defaultTemplate);
-    const settings = getSettings();
     const appUrl = (settings.public_base_url || '').replace(/\/$/, '');
     const portalUrl = appUrl ? `${appUrl}/customer` : '';
 
@@ -333,8 +335,7 @@ async function sendPaymentSuccessWA(customerPhone, customerName, periodText, amo
     const sent = await trySendWhatsappPayment(customerPhone, formattedMsg);
 
     // Kirim dokumen PDF Invoice otomatis jika diaktifkan di pengaturan
-    const sendPdf = settings.whatsapp_send_pdf_invoice === true || settings.whatsapp_send_pdf_invoice === 'true' || settings.whatsapp_send_pdf_invoice === 1;
-    if (sendPdf && extraOpts.invoiceId) {
+    if (whatsappService.isPaymentPdfWaEnabled(settings) && extraOpts.invoiceId) {
       try {
         const inv = billingSvc.getInvoiceById(extraOpts.invoiceId);
         if (inv) {
@@ -4233,9 +4234,10 @@ router.get('/billing/:id/pdf', requireAdminSession, async (req, res) => {
     
     const safeName = (customer.name || 'Pelanggan').replace(/[^a-zA-Z0-9]/g, '_');
     const filename = `Invoice_INV-${String(inv.id).padStart(4, '0')}_${safeName}.pdf`;
+    const disposition = (req.query.download === '1' || req.query.download === 'true') ? 'attachment' : 'inline';
     res.set({
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `inline; filename="${filename}"`,
+      'Content-Disposition': `${disposition}; filename="${filename}"`,
       'Content-Length': pdfBuffer.length
     });
     return res.send(pdfBuffer);
@@ -5780,6 +5782,7 @@ router.post('/settings', requireAdminSession, express.urlencoded({ extended: tru
     newSettings.telegram_enabled = (newSettings.telegram_enabled === 'true');
     newSettings.auto_backup_enabled = (newSettings.auto_backup_enabled === 'true');
     newSettings.use_builtin_acs = (newSettings.use_builtin_acs === 'true' || newSettings.use_builtin_acs === true);
+    newSettings.whatsapp_send_payment_notif = (newSettings.whatsapp_send_payment_notif === 'true' || newSettings.whatsapp_send_payment_notif === true);
     newSettings.whatsapp_send_pdf_invoice = (newSettings.whatsapp_send_pdf_invoice === 'true' || newSettings.whatsapp_send_pdf_invoice === true);
 
     // Notifikasi Harian Petugas Kolektor

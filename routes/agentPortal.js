@@ -433,14 +433,13 @@ router.post('/pay-invoice', requireAgentSession, express.urlencoded({ extended: 
     const result = await agentSvc.payInvoiceAsAgent(req.session.agentId, invoiceId, note);
 
     const customer = customerSvc.getCustomerById(result.invoice.customer_id);
-    const settings = { whatsapp_enabled: getSetting('whatsapp_enabled', false) };
+    const allSettings = getSettings();
 
     let waSent = false;
-    if (settings.whatsapp_enabled && customer && customer.phone) {
+    if (whatsappService.isPaymentNotifEnabled(allSettings) && customer && customer.phone) {
       try {
         const { sendWA, whatsappStatus } = await import('../services/whatsappBot.mjs');
         if (whatsappStatus.connection === 'open') {
-          const allSettings = getSettings();
           const appUrl = (allSettings.public_base_url || '').replace(/\/$/, '');
           const portalUrl = appUrl ? `${appUrl}/customer` : '';
           const template = db.getAppSetting('whatsapp_payment_success_message', '');

@@ -43,6 +43,69 @@ function terbilang(n) {
 }
 
 /**
+ * Format nomor telepon header faktur secara rapi (hilangkan bug +08...)
+ */
+function formatHeaderPhone(rawPhone) {
+  const raw = String(rawPhone || '').trim();
+  if (!raw) return '-';
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return raw;
+  if (digits.startsWith('62')) return '+' + digits;
+  if (digits.startsWith('0')) return '+62' + digits.slice(1);
+  return raw;
+}
+
+/**
+ * Bersihkan catatan internal sistem agar tidak bocor ke faktur pelanggan
+ */
+function sanitizeCustomerInvoiceNotes(rawNotes) {
+  const raw = String(rawNotes || '').trim();
+  if (!raw) return '';
+  const parts = raw
+    .split('|')
+    .map(p => p.trim())
+    .filter(Boolean)
+    .filter(p => {
+      if (/^via\s+kolektor$/i.test(p)) return false;
+      if (/^kolektor\s+/i.test(p)) return false;
+      if (/auto[- ]?approved/i.test(p)) return false;
+      if (/kolektor\s+setting\s+aktif/i.test(p)) return false;
+      if (/terima\s+kasih/i.test(p)) return false;
+      if (/^otomatis\s+via\s+webhook/i.test(p)) return false;
+      if (/^paid\s+via\s+/i.test(p)) return false;
+      if (/^approved\s+via\s+/i.test(p)) return false;
+      return true;
+    });
+  return parts.join(' • ');
+}
+
+/**
+ * Helper baris label : value dengan posisi titik dua rata vertikal
+ */
+function drawAlignedField(doc, opts) {
+  const {
+    labelX,
+    colonX,
+    valueX,
+    y,
+    label,
+    value,
+    valueWidth = 155,
+    valueColor = '#0f172a',
+    valueFont = 'Helvetica-Bold',
+    valueSize = 8,
+    mutedColor = '#64748b',
+    valueOpts = {}
+  } = opts;
+  doc.fillColor(mutedColor).fontSize(8).font('Helvetica').text(label, labelX, y);
+  doc.fillColor(mutedColor).fontSize(8).font('Helvetica').text(':', colonX, y);
+  doc.fillColor(valueColor).fontSize(valueSize).font(valueFont).text(value, valueX, y, {
+    width: valueWidth,
+    ...valueOpts
+  });
+}
+
+/**
  * Generate PDF Invoice Buffer
  * @param {Object} invoice
  * @param {Object} customer
@@ -67,13 +130,15 @@ function generateInvoicePdfBuffer(invoice, customer, settings = {}) {
       doc.on('end', () => resolve(Buffer.concat(buffers)));
       doc.on('error', err => reject(err));
 
-      const companyName = settings.company_header
-        ? (settings.company_header + (settings.company_header.includes('NETWORK') ? '' : ' NETWORK'))
+      const rawCompanyHeader = String(settings.company_header || '').trim();
+      const companyName = rawCompanyHeader
+        ? (/network/i.test(rawCompanyHeader) ? rawCompanyHeader : `${rawCompanyHeader} NETWORK`)
         : (settings.company_name || 'BIONFIBER NETWORK');
       const companyAddress = settings.company_address || 'Pusat Layanan Internet Terpercaya';
-      const companyPhone = (settings.whatsapp_admin_numbers && settings.whatsapp_admin_numbers.length > 0)
-        ? '+' + settings.whatsapp_admin_numbers[0]
-        : (settings.company_phone || '-');
+      const rawCompanyPhone = (settings.whatsapp_admin_numbers && settings.whatsapp_admin_numbers.length > 0)
+        ? settings.whatsapp_admin_numbers[0]
+        : settings.company_phone;
+      const companyPhone = formatHeaderPhone(rawCompanyPhone);
       const managerName = settings.company_manager || 'Ishaq Habibi';
 
       const year = invoice.period_year || new Date().getFullYear();
@@ -151,24 +216,6 @@ function generateInvoicePdfBuffer(invoice, customer, settings = {}) {
       doc.rect(0, 0, 420, 5).fill(primaryColor);
       doc.rect(420, 0, 175.28, 5).fill(accentCyan);
 
-      // ── BACKGROUND WATERMARK (SOFT OPACITY) ──
-      doc.save();
-      const watermarkColor = isPaid ? '#059669' : '#dc2626';
-      const cx = 297.64;
-      const cy = 370;
-      doc.rotate(-18, { origin: [cx, cy] });
-
-      const boxW = isPaid ? 240 : 340;
-      const boxH = 64;
-      const boxX = cx - (boxW / 2);
-      const boxY = cy - (boxH / 2);
-
-      doc.lineWidth(2.5).strokeColor(watermarkColor).opacity(0.045).roundedRect(boxX, boxY, boxW, boxH, 10).stroke();
-      doc.fillColor(watermarkColor).opacity(0.05)
-         .fontSize(isPaid ? 38 : 32).font('Helvetica-Bold')
-         .text(statusText, boxX, boxY + (isPaid ? 14 : 17), { width: boxW, align: 'center', characterSpacing: isPaid ? 6 : 3 });
-      doc.restore();
-
       // 2. Header Area
       let y = 28;
 
@@ -217,49 +264,83 @@ function generateInvoicePdfBuffer(invoice, customer, settings = {}) {
       y = Math.max(leftHeaderBottom, badgeY + 24) + 12;
       doc.moveTo(40, y).lineTo(555, y).strokeColor(borderColor).stroke();
 
-      // 3. Billing & Transaction Cards (2 Balanced Columns)
+      // 3. Billing & Transaction Cards (2 Balanced Columns, Aligned Colons)
       y += 12;
 
+      const custAddrText = String(customer.address || '-').trim() || '-';
+      doc.fontSize(8).font('Helvetica');
+      const rawAddrH = doc.heightOfString(custAddrText, { width: 160, lineGap: 1.5 });
+      const addrBoxH = Math.min(34, Math.max(12, Math.ceil(rawAddrH)));
+      const cardH = Math.max(84, 63 + addrBoxH + 9);
+
       // Card Left: Ditagihkan Kepada
-      const cardH = 82;
       doc.roundedRect(40, y, 250, cardH, 8).fillAndStroke(lightBg, borderColor);
       doc.fillColor(mutedText).fontSize(7.5).font('Helvetica-Bold').text('DITAGIHKAN KEPADA', 52, y + 9);
-      doc.fillColor(darkText).fontSize(11.5).font('Helvetica-Bold').text(customer.name || '-', 52, y + 21);
+      doc.fillColor(darkText).fontSize(11).font('Helvetica-Bold').text(customer.name || '-', 52, y + 21, { width: 226, height: 15, ellipsis: true });
 
-      doc.fillColor(mutedText).fontSize(8).font('Helvetica').text('ID Pelanggan:', 52, y + 37);
-      doc.fillColor(darkText).fontSize(8).font('Helvetica-Bold').text(customer.customer_code || customer.pppoe_username || ('ID-' + customer.id), 112, y + 37);
-
-      doc.fillColor(mutedText).fontSize(8).font('Helvetica').text('No. Telp / WA:', 52, y + 50);
-      doc.fillColor(darkText).fontSize(8).font('Helvetica-Bold').text(customer.phone || '-', 112, y + 50);
-
-      doc.fillColor(mutedText).fontSize(8).font('Helvetica').text('Alamat:', 52, y + 63);
-      doc.fillColor(darkText).fontSize(8).font('Helvetica').text(customer.address || '-', 112, y + 63, { width: 168, lineBreak: false });
+      drawAlignedField(doc, {
+        labelX: 52, colonX: 112, valueX: 120, y: y + 37,
+        label: 'ID Pelanggan',
+        value: customer.customer_code || customer.pppoe_username || ('ID-' + customer.id),
+        valueWidth: 160, mutedColor: mutedText, valueColor: darkText,
+        valueOpts: { height: 12, ellipsis: true }
+      });
+      drawAlignedField(doc, {
+        labelX: 52, colonX: 112, valueX: 120, y: y + 50,
+        label: 'No. Telp / WA',
+        value: customer.phone || '-',
+        valueWidth: 160, mutedColor: mutedText, valueColor: darkText,
+        valueOpts: { height: 12, ellipsis: true }
+      });
+      drawAlignedField(doc, {
+        labelX: 52, colonX: 112, valueX: 120, y: y + 63,
+        label: 'Alamat',
+        value: custAddrText,
+        valueWidth: 160, mutedColor: mutedText, valueColor: darkText, valueFont: 'Helvetica',
+        valueOpts: { height: addrBoxH, lineGap: 1.5, ellipsis: true }
+      });
 
       // Card Right: Informasi Transaksi
       doc.roundedRect(305, y, 250, cardH, 8).fillAndStroke(lightBg, borderColor);
       doc.fillColor(mutedText).fontSize(7.5).font('Helvetica-Bold').text('INFORMASI TRANSAKSI', 317, y + 9);
 
-      doc.fillColor(mutedText).fontSize(8).font('Helvetica').text('Periode Tagihan:', 317, y + 23);
-      doc.fillColor(darkText).fontSize(8.5).font('Helvetica-Bold').text(periodStr, 395, y + 23);
-
-      doc.fillColor(mutedText).fontSize(8).font('Helvetica').text('Tanggal Terbit:', 317, y + 37);
-      doc.fillColor(darkText).fontSize(8).font('Helvetica-Bold').text(issueDateStr, 395, y + 37);
-
-      doc.fillColor(mutedText).fontSize(8).font('Helvetica').text(isPaid ? 'Tanggal Bayar:' : 'Jatuh Tempo:', 317, y + 50);
-      doc.fillColor(darkText).fontSize(8).font('Helvetica-Bold').text(paidDateStr, 395, y + 50);
-
-      doc.fillColor(mutedText).fontSize(8).font('Helvetica').text('Metode Bayar:', 317, y + 63);
-      doc.fillColor(isPaid ? '#059669' : primaryColor).fontSize(8).font('Helvetica-Bold').text(paymentMethodStr, 395, y + 63);
+      drawAlignedField(doc, {
+        labelX: 317, colonX: 385, valueX: 393, y: y + 23,
+        label: 'Periode Tagihan',
+        value: periodStr,
+        valueWidth: 152, mutedColor: mutedText, valueColor: darkText, valueSize: 8.5,
+        valueOpts: { height: 13, ellipsis: true }
+      });
+      drawAlignedField(doc, {
+        labelX: 317, colonX: 385, valueX: 393, y: y + 37,
+        label: 'Tanggal Terbit',
+        value: issueDateStr,
+        valueWidth: 152, mutedColor: mutedText, valueColor: darkText,
+        valueOpts: { height: 12, ellipsis: true }
+      });
+      drawAlignedField(doc, {
+        labelX: 317, colonX: 385, valueX: 393, y: y + 50,
+        label: isPaid ? 'Tanggal Bayar' : 'Jatuh Tempo',
+        value: paidDateStr,
+        valueWidth: 152, mutedColor: mutedText, valueColor: darkText,
+        valueOpts: { height: 12, ellipsis: true }
+      });
+      drawAlignedField(doc, {
+        labelX: 317, colonX: 385, valueX: 393, y: y + 63,
+        label: 'Metode Bayar',
+        value: paymentMethodStr,
+        valueWidth: 152, mutedColor: mutedText, valueColor: isPaid ? '#059669' : primaryColor,
+        valueOpts: { height: 12, ellipsis: true }
+      });
 
       // 4. Layanan Table (Hanya Layanan Nyata, Bukan Pajak)
       y += cardH + 16;
       doc.fillColor(mutedText).fontSize(8).font('Helvetica-Bold').text('RINCIAN LAYANAN', 40, y);
       y += 10;
 
-      // Table Header
+      // Table Header (consistent square border matching row borders)
       const tblH = 22;
-      doc.roundedRect(40, y, 515, tblH, 4).fill(lightBg);
-      doc.rect(40, y, 515, tblH).strokeColor(borderColor).stroke();
+      doc.rect(40, y, 515, tblH).fillAndStroke(lightBg, borderColor);
 
       doc.fillColor(mutedText).fontSize(8).font('Helvetica-Bold');
       doc.text('#', 50, y + 6, { width: 25 });
@@ -270,16 +351,24 @@ function generateInvoicePdfBuffer(invoice, customer, settings = {}) {
       y += tblH;
 
       // Row 1: Layanan Internet Produk Tunggal
-      const row1H = 42;
+      const subdesc = (pkg && pkg.description && String(pkg.description).trim())
+        || (customer && customer.package_description && String(customer.package_description).trim())
+        || (invoice && invoice.package_description && String(invoice.package_description).trim())
+        || 'Langganan Internet Bulanan Unlimited';
+      doc.fontSize(8).font('Helvetica');
+      const rawSubdescH = doc.heightOfString(subdesc, { width: 270, lineGap: 1.5 });
+      const subdescH = Math.min(28, Math.max(12, Math.ceil(rawSubdescH)));
+      const row1H = Math.max(42, 23 + subdescH + 8);
+      const midRowY = y + Math.round((row1H - 12) / 2);
+
       doc.rect(40, y, 515, row1H).strokeColor(borderColor).stroke();
-      doc.fillColor(darkText).fontSize(9).font('Helvetica-Bold').text('01', 50, y + 14);
+      doc.fillColor(darkText).fontSize(9).font('Helvetica-Bold').text('01', 50, midRowY);
 
-      doc.fillColor(darkText).fontSize(9.5).font('Helvetica-Bold').text(`Layanan Internet — ${pkgName}`, 75, y + 8);
-      const subdesc = 'Langganan Internet Bulanan Unlimited';
-      doc.fillColor(mutedText).fontSize(8).font('Helvetica').text(subdesc, 75, y + 23);
+      doc.fillColor(darkText).fontSize(9.5).font('Helvetica-Bold').text(`Layanan Internet — ${pkgName}`, 75, y + 8, { width: 270, height: 14, ellipsis: true });
+      doc.fillColor(mutedText).fontSize(8).font('Helvetica').text(subdesc, 75, y + 23, { width: 270, height: subdescH, lineGap: 1.5, ellipsis: true });
 
-      doc.fillColor(darkText).fontSize(8.5).font('Helvetica').text(periodStr, 355, y + 14);
-      doc.fillColor(darkText).fontSize(9.5).font('Helvetica-Bold').text(`Rp ${dpp.toLocaleString('id-ID')}`, 445, y + 14, { width: 100, align: 'right' });
+      doc.fillColor(darkText).fontSize(8.5).font('Helvetica').text(periodStr, 355, midRowY, { width: 85 });
+      doc.fillColor(darkText).fontSize(9.5).font('Helvetica-Bold').text(`Rp ${dpp.toLocaleString('id-ID')}`, 445, midRowY, { width: 100, align: 'right' });
 
       y += row1H;
 
@@ -295,46 +384,82 @@ function generateInvoicePdfBuffer(invoice, customer, settings = {}) {
         y += usoRowH;
       }
 
-      // 5. Financial Summary (Right Aligned, Clean)
+      // 5. Financial Summary (Right Aligned) + Terbilang & Clean Notes (Left Aligned)
       y += 16;
 
-      // Optional Notes (hanya jika ada invoice.notes khusus)
-      if (invoice.notes && invoice.notes.trim() && !invoice.notes.toLowerCase().includes('terima kasih')) {
-        doc.fillColor(mutedText).fontSize(7.5).font('Helvetica-Bold').text('CATATAN:', 40, y + 6);
-        doc.fillColor(darkText).fontSize(8).font('Helvetica').text(invoice.notes.trim(), 40, y + 18, { width: 280 });
+      // Left Side: Terbilang Box
+      const terbilangText = terbilang(totalAmount);
+      doc.fontSize(8.5).font('Helvetica-BoldOblique');
+      const terbH = Math.max(14, Math.ceil(doc.heightOfString(terbilangText, { width: 266 })));
+      const terbCardH = 22 + terbH;
+      doc.roundedRect(40, y, 290, terbCardH, 6).fillAndStroke(lightBg, borderColor);
+      doc.rect(40, y + 6, 3, terbCardH - 12).fill(primaryColor);
+      doc.fillColor(mutedText).fontSize(7).font('Helvetica-Bold').text('TERBILANG', 52, y + 8);
+      doc.fillColor(darkText).fontSize(8.5).font('Helvetica-BoldOblique').text(terbilangText, 52, y + 19, { width: 266 });
+
+      let leftBottomY = y + terbCardH;
+
+      // Optional Clean Notes (hanya catatan manusiawi setelah membersihkan log internal)
+      const cleanNotes = sanitizeCustomerInvoiceNotes(invoice.notes);
+      if (cleanNotes) {
+        const notesY = leftBottomY + 10;
+        doc.fillColor(mutedText).fontSize(7.5).font('Helvetica-Bold').text('CATATAN', 40, notesY);
+        doc.fillColor(darkText).fontSize(8).font('Helvetica').text(cleanNotes, 40, notesY + 11, { width: 290, lineGap: 1.5 });
+        leftBottomY = doc.y;
       }
 
       // Right Box: Totals Breakdown Card
-      const rightX = 350;
-      const rightW = 205;
+      const rightX = 345;
+      const rightW = 210;
       const hasUso = useUso && usoAmount > 0;
-      const rightH = hasUso ? 92 : 76;
-      doc.roundedRect(rightX, y, rightW, rightH, 8).fillAndStroke(lightBg, borderColor);
+      const totalBoxH = 38;
+      const currentTotalY = hasUso ? (y + 56) : (y + 42);
+      const rightCardH = (currentTotalY - y) + totalBoxH;
+      doc.roundedRect(rightX, y, rightW, rightCardH, 8).fillAndStroke(lightBg, borderColor);
 
-      // Subtotal line
-      doc.fillColor(mutedText).fontSize(8).font('Helvetica').text('Subtotal:', rightX + 12, y + 9);
-      doc.fillColor(darkText).fontSize(8.5).font('Helvetica-Bold').text(`Rp ${dpp.toLocaleString('id-ID')}`, rightX + 90, y + 9, { width: 103, align: 'right' });
+      // Subtotal line (tanpa titik dua yang berantakan)
+      doc.fillColor(mutedText).fontSize(8).font('Helvetica').text('Subtotal', rightX + 12, y + 10);
+      doc.fillColor(darkText).fontSize(8.5).font('Helvetica-Bold').text(`Rp ${dpp.toLocaleString('id-ID')}`, rightX + 95, y + 10, { width: 103, align: 'right' });
 
       // PPN line
-      const ppnSummaryLabel = taxMode === 'included' ? `PPN ${ppnRate}% (Termasuk):` : `PPN ${ppnRate}%:`;
-      doc.fillColor(mutedText).fontSize(8).font('Helvetica').text(ppnSummaryLabel, rightX + 12, y + 23);
-      doc.fillColor(darkText).fontSize(8.5).font('Helvetica-Bold').text(`Rp ${ppnAmount.toLocaleString('id-ID')}`, rightX + 90, y + 23, { width: 103, align: 'right' });
+      const ppnSummaryLabel = taxMode === 'included' ? `PPN ${ppnRate}% (Termasuk)` : `PPN ${ppnRate}%`;
+      doc.fillColor(mutedText).fontSize(8).font('Helvetica').text(ppnSummaryLabel, rightX + 12, y + 25);
+      doc.fillColor(darkText).fontSize(8.5).font('Helvetica-Bold').text(`Rp ${ppnAmount.toLocaleString('id-ID')}`, rightX + 95, y + 25, { width: 103, align: 'right' });
 
-      let currentTotalY = y + 37;
       if (hasUso) {
-        doc.fillColor(mutedText).fontSize(8).font('Helvetica').text(`BHP / USO ${usoRate}%:`, rightX + 12, currentTotalY);
-        doc.fillColor(darkText).fontSize(8.5).font('Helvetica-Bold').text(`Rp ${usoAmount.toLocaleString('id-ID')}`, rightX + 90, currentTotalY, { width: 103, align: 'right' });
-        currentTotalY += 14;
+        doc.fillColor(mutedText).fontSize(8).font('Helvetica').text(`BHP / USO ${usoRate}%`, rightX + 12, y + 40);
+        doc.fillColor(darkText).fontSize(8.5).font('Helvetica-Bold').text(`Rp ${usoAmount.toLocaleString('id-ID')}`, rightX + 95, y + 40, { width: 103, align: 'right' });
       }
 
       // Total Bayar Highlight Box
-      const totalBoxH = 38;
       doc.roundedRect(rightX, currentTotalY, rightW, totalBoxH, 8).fill('#1e293b');
-      doc.fillColor('#94a3b8').fontSize(7.5).font('Helvetica-Bold').text('TOTAL PEMBAYARAN', rightX + 12, currentTotalY + 13);
-      doc.fillColor('#ffffff').fontSize(13.5).font('Helvetica-Bold').text(`Rp ${totalAmount.toLocaleString('id-ID')}`, rightX + 60, currentTotalY + 11, { width: 133, align: 'right' });
+      doc.fillColor('#94a3b8').fontSize(7.5).font('Helvetica-Bold').text('TOTAL PEMBAYARAN', rightX + 12, currentTotalY + 13, { width: 85 });
+      doc.fillColor('#ffffff').fontSize(13).font('Helvetica-Bold').text(`Rp ${totalAmount.toLocaleString('id-ID')}`, rightX + 92, currentTotalY + 11, { width: 106, align: 'right' });
 
-      // 6. Clean, Minimal Footer (Tanpa Catatan Pajak, Tanpa QR, Tanpa Stempel, Tanpa Manajer)
-      y = currentTotalY + totalBoxH + 40;
+      const summaryBottomY = Math.max(leftBottomY, currentTotalY + totalBoxH);
+
+      // ── WATERMARK STAMP (RUANG PROPORSIONAL ANTARA SUMMARY & FOOTER TANPA GAP BERLEBIHAN) ──
+      const footerLineY = summaryBottomY + 72;
+      const stampCenterY = Math.round(summaryBottomY + 36);
+      doc.save();
+      const watermarkColor = isPaid ? '#059669' : '#dc2626';
+      const cx = 297.64;
+      const cy = stampCenterY;
+      doc.rotate(-10, { origin: [cx, cy] });
+
+      const boxW = isPaid ? 190 : 280;
+      const boxH = 42;
+      const boxX = cx - (boxW / 2);
+      const boxY = cy - (boxH / 2);
+
+      doc.lineWidth(2).strokeColor(watermarkColor).opacity(0.08).roundedRect(boxX, boxY, boxW, boxH, 8).stroke();
+      doc.fillColor(watermarkColor).opacity(0.09)
+         .fontSize(isPaid ? 26 : 22).font('Helvetica-Bold')
+         .text(statusText, boxX, boxY + (isPaid ? 9 : 10), { width: boxW, align: 'center', characterSpacing: isPaid ? 5 : 2 });
+      doc.restore();
+
+      // 6. Clean, Compact Footer
+      y = footerLineY;
       doc.moveTo(40, y).lineTo(555, y).strokeColor(borderColor).stroke();
       const footerY = y + 14;
 

@@ -1,5 +1,5 @@
 const TelegramBot = require('node-telegram-bot-api');
-const { getSetting, getNowLocal } = require('../config/settingsManager');
+const { getSetting, getSettings, getNowLocal } = require('../config/settingsManager');
 const { logger } = require('../config/logger');
 const customerSvc = require('./customerService');
 const billingSvc = require('./billingService');
@@ -751,28 +751,29 @@ function initTelegram() {
       });
       
       // Dynamic import of whatsappBot
-      const waBot = await import('./whatsappBot.mjs').catch(() => null);
-      let waNotifStatus = 'tidak dikirim (WA offline)';
+      const waPayNotifEnabled = whatsappService.isPaymentNotifEnabled(getSettings());
+      const waBot = waPayNotifEnabled ? await import('./whatsappBot.mjs').catch(() => null) : null;
+      let waNotifStatus = waPayNotifEnabled ? 'tidak dikirim (WA offline)' : 'nonaktif (pengaturan notif lunas mati)';
 
       if (customer && customer.status === 'suspended') {
         const freshCustomer = customerSvc.getAllCustomers().find(c => c.id === targetInv.customer_id);
         const unpaidCount = freshCustomer && Number.isFinite(Number(freshCustomer.unpaid_count)) ? Number(freshCustomer.unpaid_count) : 1;
         if (unpaidCount === 0) {
           await customerSvc.activateCustomer(targetInv.customer_id);
-          if (waBot && waBot.currentSock) {
+          if (waPayNotifEnabled && waBot && waBot.currentSock) {
             const ok = await waBot.notifyCustomer(waBot.currentSock, null, notifyTag, waMessage + `\n\n🟢 Layanan internet Anda sudah aktif kembali.`);
             waNotifStatus = ok ? 'terkirim' : 'gagal';
           }
           await bot.sendMessage(chatId, `✅ Invoice *#${targetInvId}* LUNAS. Pelanggan *${customerName}* otomatis diaktifkan kembali.\n📩 Notif WA pelanggan: ${waNotifStatus}`);
         } else {
-          if (waBot && waBot.currentSock) {
+          if (waPayNotifEnabled && waBot && waBot.currentSock) {
             const ok = await waBot.notifyCustomer(waBot.currentSock, null, notifyTag, waMessage + `\n\n⚠️ Masih ada ${unpaidCount} tagihan lain yang belum dibayar.`);
             waNotifStatus = ok ? 'terkirim' : 'gagal';
           }
           await bot.sendMessage(chatId, `✅ Invoice *#${targetInvId}* LUNAS. Masih ada ${unpaidCount} tagihan lain.\n📩 Notif WA pelanggan: ${waNotifStatus}`);
         }
       } else {
-        if (waBot && waBot.currentSock) {
+        if (waPayNotifEnabled && waBot && waBot.currentSock) {
           const ok = await waBot.notifyCustomer(waBot.currentSock, null, notifyTag, waMessage);
           waNotifStatus = ok ? 'terkirim' : 'gagal';
         }

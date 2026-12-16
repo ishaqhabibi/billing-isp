@@ -789,24 +789,39 @@
               </div>
             </div>
 
-            <!-- Opsi Kirim Invoice PDF Otomatis via WhatsApp -->
+            <!-- Opsi Notifikasi & Invoice PDF Otomatis Saat Pembayaran Lunas -->
             <div style="margin-top:16px; border-top:1px dashed var(--border); padding-top:14px;">
               <h6 style="font-size:12px; margin-bottom:8px; color:var(--text); font-weight:700;">
-                <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> Pengiriman Otomatis Struk / Invoice PDF via WhatsApp
+                <i class="bi bi-file-earmark-pdf-fill text-danger me-1"></i> Notifikasi WhatsApp &amp; Struk PDF Saat Pembayaran Lunas
               </h6>
               <div class="form-row">
+                <div class="fg" style="flex:1;">
+                  <label class="fl">Kirim Notifikasi WA ke Pelanggan Saat Lunas</label>
+                  <% const payNotifOn = (settings.whatsapp_send_payment_notif === true || settings.whatsapp_send_payment_notif === 'true' || settings.whatsapp_send_payment_notif === 1); %>
+                  <select class="fs" name="whatsapp_send_payment_notif">
+                    <option value="false" <%= !payNotifOn ? 'selected' : '' %>>
+                      ❌ Nonaktif (Tidak kirim notif WA saat lunas — invoice PDF diunduh petugas)
+                    </option>
+                    <option value="true" <%= payNotifOn ? 'selected' : '' %>>
+                      ✅ Aktif (Otomatis kirim pesan WA konfirmasi lunas ke pelanggan)
+                    </option>
+                  </select>
+                  <div style="font-size:10.5px; color:var(--muted); margin-top:4px;">
+                    Mengontrol pengiriman pesan WA ke pelanggan ketika pembayaran dikonfirmasi (Admin, Kolektor, Agen, maupun Webhook). Notifikasi harian petugas kolektor tetap berjalan normal.
+                  </div>
+                </div>
                 <div class="fg" style="flex:1;">
                   <label class="fl">Kirim File Dokumen PDF Saat Pembayaran Lunas</label>
                   <select class="fs" name="whatsapp_send_pdf_invoice">
                     <option value="true" <%= (settings.whatsapp_send_pdf_invoice === true || settings.whatsapp_send_pdf_invoice === 'true') ? 'selected' : '' %>>
-                      ✅ Aktif (Otomatis generate &amp; kirim file Invoice.pdf ke WhatsApp pelanggan)
+                      ✅ Aktif (Lampirkan Invoice.pdf jika notif lunas aktif)
                     </option>
                     <option value="false" <%= (settings.whatsapp_send_pdf_invoice === false || settings.whatsapp_send_pdf_invoice === 'false') ? 'selected' : '' %>>
-                      ❌ Nonaktif (Hanya kirim notifikasi teks WhatsApp tanpa lampiran file PDF)
+                      ❌ Nonaktif (Tanpa lampiran file PDF)
                     </option>
                   </select>
                   <div style="font-size:10.5px; color:var(--muted); margin-top:4px;">
-                    Ketika sistem memverifikasi pembayaran (baik via QRIS kode unik MacroDroid maupun Payment Gateway), pelanggan akan otomatis dikirimkan file invoice resmi dalam format PDF langsung ke chat WhatsApp mereka.
+                    Hanya mengirim file PDF ke WhatsApp pelanggan jika opsi notifikasi WA lunas di samping juga berstatus Aktif.
                   </div>
                 </div>
               </div>

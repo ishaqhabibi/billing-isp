@@ -228,6 +228,25 @@ function formatPaymentSuccessMessage({
 }
 
 /**
+ * Cek apakah notifikasi WhatsApp otomatis saat pembayaran lunas/terkonfirmasi aktif.
+ * Default false jika belum diset agar tidak mengirim notif WA ke pelanggan tanpa opt-in.
+ */
+function isPaymentNotifEnabled(settings) {
+  const s = settings || {};
+  if (!s.whatsapp_enabled) return false;
+  return s.whatsapp_send_payment_notif === true || s.whatsapp_send_payment_notif === 'true' || s.whatsapp_send_payment_notif === 1;
+}
+
+/**
+ * Cek apakah lampiran PDF invoice otomatis saat pembayaran lunas aktif.
+ */
+function isPaymentPdfWaEnabled(settings) {
+  const s = settings || {};
+  if (!isPaymentNotifEnabled(s)) return false;
+  return s.whatsapp_send_pdf_invoice === true || s.whatsapp_send_pdf_invoice === 'true' || s.whatsapp_send_pdf_invoice === 1;
+}
+
+/**
  * Kirim file dokumen PDF Invoice ke WhatsApp pelanggan
  */
 async function sendInvoicePdfWhatsApp(toPhone, invoice, customer, settings = {}) {
@@ -257,6 +276,8 @@ async function sendInvoicePdfWhatsApp(toPhone, invoice, customer, settings = {})
 module.exports = {
   sendWhatsAppMessage,
   sendWA: sendWhatsAppMessage, // Alias untuk kompatibilitas fungsi lama
+  isPaymentNotifEnabled,
+  isPaymentPdfWaEnabled,
   sendInvoicePdfWhatsApp,
   getChatHistory,
   getRecentConversations,

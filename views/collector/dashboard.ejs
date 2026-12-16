@@ -3314,8 +3314,12 @@
                               <div class="card-action-grid">
                                 <% if (inv.invoice_id) { %>
                                   <a href="/collector/invoice/<%= inv.invoice_id %>/print-thermal" target="_blank"
-                                    class="btn-card-print">
-                                    <i class="bi bi-printer me-1"></i> Cetak Struk Pembayaran
+                                    class="btn-card-print" style="grid-column:auto;">
+                                    <i class="bi bi-printer me-1"></i> Struk Thermal
+                                  </a>
+                                  <a href="/collector/invoice/<%= inv.invoice_id %>/pdf?download=1" target="_blank"
+                                    class="btn-card-print" style="grid-column:auto; background: rgba(37, 99, 235, 0.1); color: #2563eb; border-color: rgba(37, 99, 235, 0.25);">
+                                    <i class="bi bi-file-earmark-pdf me-1"></i> Unduh PDF
                                   </a>
                                 <% } else { %>
                                   <div style="grid-column: 1 / -1; text-align: center; font-size: 12px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 10px; padding: 10px 12px;">
@@ -3677,12 +3681,19 @@
                           </div>
                           <div>
                             <% if (p.invoice_id) { %>
-                              <a href="/collector/invoice/<%= p.invoice_id %>/print-thermal" target="_blank"
-                                class="btn btn-sm btn-outline-secondary"
-                                style="border-radius: 10px; font-weight: 700; font-size: 12px; padding: 6px 12px;">
-                                <i class="bi bi-printer me-1"></i> Struk
-                              </a>
-                              <% } %>
+                              <div style="display:flex; gap:6px; align-items:center;">
+                                <a href="/collector/invoice/<%= p.invoice_id %>/print-thermal" target="_blank"
+                                  class="btn btn-sm btn-outline-secondary"
+                                  style="border-radius: 10px; font-weight: 700; font-size: 12px; padding: 6px 10px;">
+                                  <i class="bi bi-printer me-1"></i> Struk
+                                </a>
+                                <a href="/collector/invoice/<%= p.invoice_id %>/pdf?download=1" target="_blank"
+                                  class="btn btn-sm btn-outline-primary"
+                                  style="border-radius: 10px; font-weight: 700; font-size: 12px; padding: 6px 10px;">
+                                  <i class="bi bi-file-earmark-pdf me-1"></i> PDF
+                                </a>
+                              </div>
+                            <% } %>
                           </div>
                         </div>
                         <% }) %>
