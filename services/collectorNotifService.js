@@ -83,10 +83,10 @@ function getCollectorDailyStats(collector, nowParts = getJakartaNowParts()) {
 
   const periodRow = db.prepare(`
     SELECT
-      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) AND COALESCE(c.billing_day, c.isolate_day)=? THEN 1 ELSE 0 END) as today_count,
-      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) AND COALESCE(c.billing_day, c.isolate_day)=? THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as today_total,
-      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) THEN 1 ELSE 0 END) as unpaid_count,
-      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as unpaid_total
+      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) AND COALESCE(c.billing_day, c.isolate_day)=? THEN 1 ELSE 0 END) as today_count,
+      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) AND COALESCE(c.billing_day, c.isolate_day)=? THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as today_total,
+      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) THEN 1 ELSE 0 END) as unpaid_count,
+      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as unpaid_total
     FROM customers c
     LEFT JOIN packages p ON c.package_id = p.id
     LEFT JOIN invoices i ON i.customer_id = c.id AND i.period_month = ? AND i.period_year = ?

@@ -2162,6 +2162,7 @@
                   <option value="active">Aktif</option>
                   <option value="unpaid">Belum Bayar (Unpaid)</option>
                   <option value="suspended">Suspend / Isolir</option>
+                  <option value="frozen">Freeze / Libur Sementara</option>
                   <option value="inactive">Nonaktif</option>
                 </select>
               </div>
@@ -2465,6 +2466,8 @@
                 <div class="cust-cell-primary">
                   <% if (c.status === 'active') { %>
                     <span class="badge bs" style="font-size:10px;"><i class="bi bi-check-circle-fill me-1"></i>Aktif</span>
+                  <% } else if (c.status === 'frozen') { %>
+                    <span class="badge" style="font-size:10px;background:rgba(56,189,248,0.16);color:#0284c7;border:1px solid rgba(56,189,248,0.35);" title="<%= c.frozen_reason ? ('Freeze: ' + c.frozen_reason) : 'Freeze / Libur Sementara (Bebas Tagihan)' %>"><i class="bi bi-snow me-1"></i>Freeze / Libur</span>
                   <% } else if (c.status === 'suspended') { %>
                     <span class="badge bw" style="font-size:10px;"><i class="bi bi-pause-circle-fill me-1"></i>Isolir</span>
                   <% } else { %>
@@ -2475,6 +2478,10 @@
                     <span class="badge bd" style="font-size:10px;font-weight:700;" title="<%= c.unpaid_count %> Tagihan Belum Lunas">
                       <%= c.unpaid_count %> Belum Bayar
                     </span>
+                  <% } else if (c.status === 'frozen') { %>
+                    <span class="badge bm" style="font-size:10px;" title="Tidak ditagih selama periode Freeze">
+                      <i class="bi bi-pause-btn me-1"></i>Bebas Tagih
+                    </span>
                   <% } else { %>
                     <span class="badge-lunas" title="Semua Tagihan Lunas">
                       <i class="bi bi-check2"></i> Lunas
@@ -2482,7 +2489,9 @@
                   <% } %>
                 </div>
                 <div class="cust-cell-meta" style="margin-top:4px;">
-                  <% if (c.auto_isolate === 0) { %>
+                  <% if (c.status === 'frozen') { %>
+                    <span style="color:#0284c7;" title="<%= c.frozen_reason || 'Layanan off sementara' %>"><i class="bi bi-snow"></i> <%= c.frozen_reason ? c.frozen_reason : 'Cuti / Off Sementara' %></span>
+                  <% } else if (c.auto_isolate === 0) { %>
                     <span class="text-danger" title="Bebas isolir otomatis"><i class="bi bi-shield-slash"></i> Bebas Isolir</span>
                   <% } else { %>
                     <span class="text-muted" title="Jatuh tempo penagihan"><i class="bi bi-calendar-check"></i> Tempo: Tgl <%= c.billing_day || (typeof settings !== 'undefined' && settings.due_date_day ? settings.due_date_day : 20) %></span>
@@ -2505,18 +2514,28 @@
                       <i class="bi bi-three-dots-vertical"></i>
                     </button>
                     <div class="action-dropdown-menu">
-                      <% if (c.status === 'suspended') { %>
+                      <% if (c.status === 'frozen') { %>
+                        <button type="button" class="action-dropdown-item" style="color:#10b981;" onclick="openUnfreezeModal(<%= i %>)">
+                          <i class="bi bi-sun text-success"></i> Aktifkan Lagi (Unfreeze)
+                        </button>
+                      <% } else if (c.status === 'suspended') { %>
                         <form method="POST" action="/admin/customers/<%= c.id %>/unisolate" style="margin:0;" onsubmit="return confirm('Aktifkan kembali layanan untuk pelanggan ini?')">
                           <button type="submit" class="action-dropdown-item" style="color:#10b981;">
                             <i class="bi bi-play-circle text-success"></i> Buka Isolir (Aktifkan)
                           </button>
                         </form>
+                        <button type="button" class="action-dropdown-item" style="color:#0284c7;" onclick="openFreezeModal(<%= i %>)">
+                          <i class="bi bi-snow text-info"></i> Freeze / Libur Sementara
+                        </button>
                       <% } else { %>
                         <form method="POST" action="/admin/customers/<%= c.id %>/isolate" style="margin:0;" onsubmit="return confirm('Apakah Anda yakin ingin mengisolir pelanggan ini secara manual?')">
                           <button type="submit" class="action-dropdown-item" style="color:#f59e0b;">
                             <i class="bi bi-pause-circle text-warning"></i> Isolir Pelanggan
                           </button>
                         </form>
+                        <button type="button" class="action-dropdown-item" style="color:#0284c7;" onclick="openFreezeModal(<%= i %>)">
+                          <i class="bi bi-snow text-info"></i> Freeze / Libur Sementara
+                        </button>
                       <% } %>
                       <button type="button" class="action-dropdown-item" onclick="openTopupModal(<%= i %>)">
                         <i class="bi bi-wallet2 text-success"></i> Kelola Saldo Dompet
@@ -3288,6 +3307,7 @@
               <select class="fs" name="status" id="e_status">
                 <option value="active">Aktif (Normal)</option>
                 <option value="suspended">Suspend / Terisolir</option>
+                <option value="frozen">Freeze / Libur Sementara</option>
                 <option value="inactive">Nonaktif / Berhenti</option>
               </select>
             </div>
@@ -3913,6 +3933,9 @@
           <form id="v_isolate_form" method="POST" action="" style="display:inline; margin:0;" data-msg="" onsubmit="return confirm(this.dataset.msg)">
             <button type="submit" id="v_btn_isolate" class="btn btn-sm" style="font-weight:700; padding:6px 12px; border-radius:8px; font-size:12px;"></button>
           </form>
+          <button type="button" id="v_btn_freeze" class="btn btn-sm" onclick="openFreezeActionFromDetail()" style="font-weight:700; padding:6px 12px; border-radius:8px; font-size:12px; background:rgba(56,189,248,0.14); color:#0284c7; border:1px solid rgba(56,189,248,0.35);">
+            <i class="bi bi-snow me-1"></i> Freeze / Libur
+          </button>
         </div>
       </div>
       
@@ -4831,6 +4854,66 @@
         <i class="bi bi-lightning-charge me-1"></i> Mulai Impor / Migrasi dari MikroTik
       </button>
     </div>
+  </div>
+</div>
+
+<!-- Modal Freeze / Libur Sementara -->
+<div class="mo" id="freezeModal">
+  <div class="mb" style="max-width:460px;">
+    <div class="mh">
+      <h6 style="margin:0; font-weight:700;"><i class="bi bi-snow text-info me-1"></i> Freeze / Libur Sementara</h6>
+      <button type="button" class="btn-close-x" onclick="closeModal('freezeModal')">&times;</button>
+    </div>
+    <form id="freezeModalForm" method="POST" action="">
+      <div class="m-body" style="padding:16px 20px;">
+        <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
+          Pelanggan <strong id="freezeCustName" style="color:var(--text);">-</strong> akan di-<b>Freeze</b>:
+          koneksi dipindah ke profil <b>EXPIRED</b> tanpa menghapus data modem/ODP, dan <b>tagihan bulanan tidak diterbitkan</b> selama status Freeze hingga diaktifkan kembali.
+        </p>
+        <div class="fg">
+          <label class="fl">Alasan / Catatan Libur (Opsional)</label>
+          <input type="text" class="fc" name="reason" id="freezeReasonInput" placeholder="Contoh: Merantau / Rumah kosong sementara">
+        </div>
+        <div class="fg" style="margin-top:10px;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; cursor:pointer;">
+            <input type="checkbox" name="send_wa" value="1">
+            <span>Kirim pesan WhatsApp konfirmasi Freeze ke pelanggan</span>
+          </label>
+        </div>
+      </div>
+      <div class="mf" style="padding:12px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-g btn-sm" onclick="closeModal('freezeModal')">Batal</button>
+        <button type="submit" class="btn btn-p btn-sm"><i class="bi bi-snow me-1"></i> Konfirmasi Freeze</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Aktifkan Kembali dari Freeze -->
+<div class="mo" id="unfreezeModal">
+  <div class="mb" style="max-width:460px;">
+    <div class="mh">
+      <h6 style="margin:0; font-weight:700;"><i class="bi bi-sun text-success me-1"></i> Aktifkan Kembali dari Freeze</h6>
+      <button type="button" class="btn-close-x" onclick="closeModal('unfreezeModal')">&times;</button>
+    </div>
+    <form id="unfreezeModalForm" method="POST" action="">
+      <div class="m-body" style="padding:16px 20px;">
+        <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
+          Layanan internet untuk <strong id="unfreezeCustName" style="color:var(--text);">-</strong> akan dikembalikan ke profil paket normalnya.
+        </p>
+        <div class="fg">
+          <label class="fl">Kebijakan Tagihan Bulan Berjalan</label>
+          <select class="fs" name="generate_invoice" id="unfreezeGenInvSelect">
+            <option value="1">Terbitkan tagihan bulan berjalan sekarang (jika belum ada)</option>
+            <option value="0">Jangan tagih bulan ini (mulai ditagih siklus bulan berikutnya)</option>
+          </select>
+        </div>
+      </div>
+      <div class="mf" style="padding:12px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-g btn-sm" onclick="closeModal('unfreezeModal')">Batal</button>
+        <button type="submit" class="btn btn-s btn-sm"><i class="bi bi-play-circle me-1"></i> Aktifkan Kembali</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -5758,20 +5841,38 @@ function viewCustDetail(idx) {
       }
     }
 
-    // Quick Isolate / Unisolate toggle form
+    // Quick Isolate / Unisolate + Freeze / Unfreeze toggle controls
     const isolateForm = document.getElementById('v_isolate_form');
     const btnIsolate = document.getElementById('v_btn_isolate');
+    const btnFreeze = document.getElementById('v_btn_freeze');
     if (isolateForm && btnIsolate) {
-      if (c.status === 'suspended') {
+      if (c.status === 'frozen') {
+        isolateForm.style.display = 'none';
+      } else if (c.status === 'suspended') {
+        isolateForm.style.display = 'inline';
         isolateForm.action = `/admin/customers/${c.id}/unisolate`;
         isolateForm.dataset.msg = `Aktifkan kembali layanan untuk "${c.name}"?`;
         btnIsolate.className = 'btn btn-s btn-sm';
         btnIsolate.innerHTML = '<i class="bi bi-play-circle me-1"></i> Buka Isolir';
       } else {
+        isolateForm.style.display = 'inline';
         isolateForm.action = `/admin/customers/${c.id}/isolate`;
         isolateForm.dataset.msg = `Apakah Anda yakin ingin mengisolir "${c.name}" secara manual?`;
         btnIsolate.className = 'btn btn-w btn-sm';
         btnIsolate.innerHTML = '<i class="bi bi-pause-circle me-1"></i> Isolir Layanan';
+      }
+    }
+    if (btnFreeze) {
+      if (c.status === 'frozen') {
+        btnFreeze.style.background = 'rgba(16,185,129,0.14)';
+        btnFreeze.style.color = '#059669';
+        btnFreeze.style.borderColor = 'rgba(16,185,129,0.35)';
+        btnFreeze.innerHTML = '<i class="bi bi-sun me-1"></i> Aktifkan (Unfreeze)';
+      } else {
+        btnFreeze.style.background = 'rgba(56,189,248,0.14)';
+        btnFreeze.style.color = '#0284c7';
+        btnFreeze.style.borderColor = 'rgba(56,189,248,0.35)';
+        btnFreeze.innerHTML = '<i class="bi bi-snow me-1"></i> Freeze / Libur';
       }
     }
 
@@ -8335,6 +8436,31 @@ function enforceBionPppoeDomain(el) {
 
 function triggerAutoGenerateCode(type) {
   autoGenerateCustomerCode(type);
+}
+
+function openFreezeModal(idx) {
+  const c = customersData[idx];
+  if (!c) return;
+  document.getElementById('freezeCustName').textContent = c.name || '-';
+  document.getElementById('freezeReasonInput').value = c.frozen_reason || '';
+  document.getElementById('freezeModalForm').action = `/admin/customers/${c.id}/freeze`;
+  openModal('freezeModal');
+}
+
+function openUnfreezeModal(idx) {
+  const c = customersData[idx];
+  if (!c) return;
+  document.getElementById('unfreezeCustName').textContent = c.name || '-';
+  document.getElementById('unfreezeModalForm').action = `/admin/customers/${c.id}/unfreeze`;
+  openModal('unfreezeModal');
+}
+
+function openFreezeActionFromDetail() {
+  if (typeof currentDetailIdx !== 'number' || currentDetailIdx < 0) return;
+  const c = customersData[currentDetailIdx];
+  if (!c) return;
+  if (c.status === 'frozen') openUnfreezeModal(currentDetailIdx);
+  else openFreezeModal(currentDetailIdx);
 }
 
 setTimeout(()=>document.querySelectorAll('.alert').forEach(a=>a.style.display='none'),4000);

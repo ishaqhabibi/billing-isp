@@ -142,7 +142,7 @@ function findUserCredentials(username) {
     `).get(cleanUsername);
 
     if (pppoe) {
-      const finalStatus = (pppoe.customer_status === 'suspended' || pppoe.status === 'disabled') ? 'suspended' : 'active';
+      const finalStatus = (pppoe.customer_status === 'suspended' || pppoe.customer_status === 'frozen' || pppoe.status === 'disabled') ? 'suspended' : 'active';
       return {
         type: 'pppoe',
         id: pppoe.id,
@@ -229,8 +229,8 @@ function handleAuthMessage(msg, rinfo) {
   const isolirAction = getSetting('radius_isolir_action', 'pool');
   const isolirPool = getSetting('radius_isolir_pool', 'isolir');
 
-  // Penanganan Status Terisolir / Non-Aktif
-  if (user.status === 'suspended' || user.status === 'isolir' || user.status === 'inactive') {
+  // Penanganan Status Terisolir / Freeze / Non-Aktif
+  if (user.status === 'suspended' || user.status === 'frozen' || user.status === 'isolir' || user.status === 'inactive') {
     if (isolirAction === 'reject') {
       logger.warn(`[RADIUS Auth] Reject '${username}' - Status terisolir`);
       sendAuthResponse(CODES.ACCESS_REJECT, reqPacket, [], secret, rinfo);

@@ -3375,7 +3375,7 @@ router.post('/customers/:id/update', requireAdminSession, (req, res, next) => {
         const remoteAddress = String(req.body.pppoe_remote_address || '').trim();
         
         let targetProfile = '';
-        if (req.body.status === 'suspended') {
+        if (req.body.status === 'suspended' || req.body.status === 'frozen') {
           targetProfile = req.body.isolir_profile || 'EXPIRED';
         } else if (req.body.package_id) {
           const pkg = customerSvc.getPackageById(req.body.package_id);
@@ -3682,6 +3682,38 @@ router.post('/customers/:id/unisolate', requireAdminSession, async (req, res) =>
     req.session._msg = { type: 'success', text: `Layanan pelanggan "${customer.name}" berhasil diaktifkan kembali (${statusLabel}).` };
   } catch (e) {
     req.session._msg = { type: 'error', text: 'Gagal aktivasi: ' + e.message };
+  }
+  res.redirect('back');
+});
+
+router.post('/customers/:id/freeze', requireAdminSession, express.urlencoded({ extended: true }), async (req, res) => {
+  try {
+    const reason = String(req.body?.reason || '').trim();
+    const sendWa = req.body?.send_wa === '1' || req.body?.send_wa === 'true' || req.body?.send_wa === 'on';
+    const customer = await customerSvc.freezeCustomer(req.params.id, { reason, sendWa });
+    req.session._msg = {
+      type: 'success',
+      text: `Pelanggan "${customer.name}" berhasil di-Freeze / Libur Sementara (profil EXPIRED, tidak diterbitkan tagihan selama freeze).`
+    };
+  } catch (e) {
+    req.session._msg = { type: 'error', text: 'Gagal freeze pelanggan: ' + e.message };
+  }
+  res.redirect('back');
+});
+
+router.post('/customers/:id/unfreeze', requireAdminSession, express.urlencoded({ extended: true }), async (req, res) => {
+  try {
+    const generateInvoice = req.body?.generate_invoice === '1' || req.body?.generate_invoice === 'true';
+    const result = await customerSvc.unfreezeCustomer(req.params.id, { generateInvoice });
+    const billNote = result.invoiceGenerated
+      ? ' & tagihan bulan berjalan diterbitkan'
+      : ' (tagihan baru akan terbit siklus bulan berikutnya)';
+    req.session._msg = {
+      type: 'success',
+      text: `Pelanggan "${result.customer.name}" berhasil diaktifkan kembali dari Freeze${billNote}.`
+    };
+  } catch (e) {
+    req.session._msg = { type: 'error', text: 'Gagal mengaktifkan kembali dari Freeze: ' + e.message };
   }
   res.redirect('back');
 });

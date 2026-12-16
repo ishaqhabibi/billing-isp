@@ -266,6 +266,7 @@ function startCronJobs() {
     const targetCustomers = [];
     const seenPhones = new Set();
     for (const c of customers) {
+      if (['frozen', 'disconnected', 'deleted', 'inactive'].includes(String(c.status || '').toLowerCase())) continue;
       const phone = c.phone ? String(c.phone).trim() : '';
       if (!phone || phone.length < 9) continue;
       let digits = phone.replace(/\D/g, '');

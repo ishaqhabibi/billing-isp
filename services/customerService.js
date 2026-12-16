@@ -83,14 +83,22 @@ function getAllCustomers(search = '', routerId = null, filterStatus = '', filter
            odc.name as odc_name,
            odp.name as odp_name,
            (SELECT COUNT(*) FROM invoices WHERE customer_id=c.id AND status='unpaid') as unpaid_count,
-           u.bytes_in, u.bytes_out,
-           ca.id as active_addon_id,
-           ca.addon_profile as active_addon_profile,
-           ca.original_profile as active_addon_original_profile,
-           ca.price as active_addon_price,
-           ca.billing_mode as active_addon_billing_mode,
-           ca.billing_action as active_addon_billing_action,
-           ca.start_at as active_addon_start_at,
+           u.bytes_in, u.bytes_out,
+
+           ca.id as active_addon_id,
+
+           ca.addon_profile as active_addon_profile,
+
+           ca.original_profile as active_addon_original_profile,
+
+           ca.price as active_addon_price,
+
+           ca.billing_mode as active_addon_billing_mode,
+
+           ca.billing_action as active_addon_billing_action,
+
+           ca.start_at as active_addon_start_at,
+
            ca.expired_at as active_addon_expired_at
     FROM customers c
     LEFT JOIN packages p ON c.package_id = p.id
@@ -174,14 +182,22 @@ function getCustomerById(id) {
            p.promo_cycles as package_promo_cycles,
            p.prorate_first_invoice as package_prorate_first_invoice,
            p.use_ppn, p.ppn_percentage, p.use_uso, p.uso_percentage,
-           r.name as router_name, o.name as olt_name, odc.name as odc_name, odp.name as odp_name,
-           ca.id as active_addon_id,
-           ca.addon_profile as active_addon_profile,
-           ca.original_profile as active_addon_original_profile,
-           ca.price as active_addon_price,
-           ca.billing_mode as active_addon_billing_mode,
-           ca.billing_action as active_addon_billing_action,
-           ca.start_at as active_addon_start_at,
+           r.name as router_name, o.name as olt_name, odc.name as odc_name, odp.name as odp_name,
+
+           ca.id as active_addon_id,
+
+           ca.addon_profile as active_addon_profile,
+
+           ca.original_profile as active_addon_original_profile,
+
+           ca.price as active_addon_price,
+
+           ca.billing_mode as active_addon_billing_mode,
+
+           ca.billing_action as active_addon_billing_action,
+
+           ca.start_at as active_addon_start_at,
+
            ca.expired_at as active_addon_expired_at,
            ca.id as active_addon_id,
            ca.addon_profile as active_addon_profile,
@@ -196,12 +212,18 @@ function getCustomerById(id) {
     LEFT JOIN routers r ON c.router_id = r.id
     LEFT JOIN olts o ON c.olt_id = o.id
     LEFT JOIN odcs odc ON c.odc_id = odc.id
-    LEFT JOIN odps odp ON c.odp_id = odp.id
-    LEFT JOIN customer_addons ca ON ca.id = (
-      SELECT id FROM customer_addons
-      WHERE customer_id = c.id AND status = 'active' AND datetime(expired_at) >= datetime(NOW_LOCAL())
-      ORDER BY id DESC LIMIT 1
-    )
+    LEFT JOIN odps odp ON c.odp_id = odp.id
+
+    LEFT JOIN customer_addons ca ON ca.id = (
+
+      SELECT id FROM customer_addons
+
+      WHERE customer_id = c.id AND status = 'active' AND datetime(expired_at) >= datetime(NOW_LOCAL())
+
+      ORDER BY id DESC LIMIT 1
+
+    )
+
     WHERE c.id = ?
   `).get(id);
 }
@@ -228,8 +250,8 @@ function createCustomer(data) {
   const billingDay = (data.billing_day !== undefined && data.billing_day !== '' && data.billing_day !== null)
     ? Math.min(31, Math.max(1, parseInt(data.billing_day, 10)))
     : ((data.isolate_day !== undefined && data.isolate_day !== '' && data.isolate_day !== null)
-        ? Math.min(31, Math.max(1, parseInt(data.isolate_day, 10)))
-        : null);
+      ? Math.min(31, Math.max(1, parseInt(data.isolate_day, 10)))
+      : null);
 
   return db.prepare(`
     INSERT INTO customers (nik, name, phone, email, address, area, customer_code, package_id, router_id, olt_id, odc_id, odp_id, pon_port, odp_port, photo_house, photo_customer, photo_optical_power, initial_rx_power, lat, lng, genieacs_tag, pppoe_username, pppoe_password, pppoe_remote_address, isolir_profile, status, install_date, expired_at, notes, auto_isolate, isolate_day, billing_day, connection_type, static_ip, mac_address, hotspot_username, hotspot_password, hotspot_profile, collector_id, is_radius, ont_sn, genieacs_auto_push)
@@ -318,8 +340,8 @@ function updateCustomer(id, data) {
   const billingDay = data.billing_day !== undefined
     ? (data.billing_day !== '' && data.billing_day !== null ? Math.min(31, Math.max(1, parseInt(data.billing_day, 10))) : null)
     : (data.isolate_day !== undefined
-        ? (data.isolate_day !== '' && data.isolate_day !== null ? Math.min(31, Math.max(1, parseInt(data.isolate_day, 10))) : null)
-        : (prev ? (prev.billing_day || prev.isolate_day || null) : null));
+      ? (data.isolate_day !== '' && data.isolate_day !== null ? Math.min(31, Math.max(1, parseInt(data.isolate_day, 10))) : null)
+      : (prev ? (prev.billing_day || prev.isolate_day || null) : null));
 
   const result = db.prepare(`
     UPDATE customers SET nik=?, name=?, phone=?, email=?, address=?, area=?, customer_code=?, package_id=?, router_id=?, olt_id=?, odc_id=?, odp_id=?, pon_port=?, odp_port=?, photo_house=?, photo_customer=?, photo_optical_power=?, initial_rx_power=?, lat=?, lng=?, genieacs_tag=?, pppoe_username=?, pppoe_password=?, pppoe_remote_address=?, isolir_profile=?, status=?, install_date=?, expired_at=?, notes=?, auto_isolate=?, isolate_day=?, billing_day=?, cable_path=?, connection_type=?, static_ip=?, mac_address=?, hotspot_username=?, hotspot_password=?, hotspot_profile=?, collector_id=?, is_radius=?, ont_sn=?
@@ -380,18 +402,18 @@ function updateCustomerCablePath(id, path) {
 async function deleteCustomer(id) {
   const customer = getCustomerById(id);
   const mikrotikSvc = require('./mikrotikService');
-  
+
   // WARNING: Check if customer has MikroTik connections without router_id
   const hasMikrotikConnection = customer && (
     customer.connection_type === 'pppoe' && customer.pppoe_username
     || customer.connection_type === 'static' && customer.static_ip
     || customer.connection_type === 'hotspot' && customer.hotspot_username
   );
-  
+
   if (hasMikrotikConnection && !customer.router_id) {
     logger.warn(`[deleteCustomer] Pelanggan "${customer.name}" (ID: ${id}) memiliki koneksi ${customer.connection_type} tapi router_id NULL. Akun tidak akan dihapus dari MikroTik.`);
   }
-  
+
   // Remove static IP if connection type is static
   if (customer && customer.connection_type === 'static' && customer.static_ip && customer.router_id) {
     try {
@@ -400,30 +422,30 @@ async function deleteCustomer(id) {
       console.error('Failed to remove static IP from MikroTik during customer deletion:', e);
     }
   }
-  
+
   // Remove PPPoE secret if connection type is pppoe and username exists
   if (customer && customer.connection_type === 'pppoe' && customer.pppoe_username && customer.router_id) {
     try {
       console.log(`[DELETE] Attempting to remove PPPoE secret: ${customer.pppoe_username} from router ${customer.router_id}`);
-      
+
       // Get PPPoE secrets to find the ID
       const secrets = await mikrotikSvc.getPppoeSecrets(customer.router_id);
       console.log(`[DELETE] Found ${secrets.length} PPPoE secrets in MikroTik`);
-      
+
       // Try to find by exact name match
       let secret = secrets.find(s => s.name === customer.pppoe_username);
-      
+
       // If not found, try case-insensitive match
       if (!secret) {
         const username = String(customer.pppoe_username || '').toLowerCase();
         secret = secrets.find(s => String(s.name || '').toLowerCase() === username);
       }
-      
+
       if (secret) {
         // Check both .id and id fields
         const secretId = secret['.id'] || secret.id;
         console.log(`[DELETE] Found secret with ID: ${secretId}, name: ${secret.name}`);
-        
+
         if (secretId) {
           await mikrotikSvc.deletePppoeSecret(secretId, customer.router_id);
           console.log(`[DELETE] Successfully removed PPPoE secret for ${customer.pppoe_username} from MikroTik`);
@@ -438,13 +460,13 @@ async function deleteCustomer(id) {
       console.error('[DELETE] Failed to remove PPPoE secret from MikroTik during customer deletion:', e);
     }
   }
-  
+
   // Remove Hotspot user if connection type is hotspot and username exists
   if (customer && customer.connection_type === 'hotspot' && customer.hotspot_username && customer.router_id) {
     try {
       // Get hotspot user to find the ID
       const hotspotUser = await mikrotikSvc.getHotspotUserByName(customer.hotspot_username, customer.router_id);
-      
+
       if (hotspotUser && hotspotUser.id) {
         await mikrotikSvc.deleteHotspotUser(hotspotUser.id, customer.router_id);
         console.log(`Successfully removed Hotspot user ${customer.hotspot_username} from MikroTik`);
@@ -455,7 +477,7 @@ async function deleteCustomer(id) {
       console.error('Failed to remove Hotspot user from MikroTik during customer deletion:', e);
     }
   }
-  
+
   return db.prepare('DELETE FROM customers WHERE id=?').run(id);
 }
 
@@ -464,14 +486,15 @@ function getCustomerStats() {
   const radiusRow = db.prepare("SELECT COUNT(*) as c FROM customers WHERE is_radius = 1").get();
   const mikrotikRow = db.prepare("SELECT COUNT(*) as c FROM customers WHERE is_radius = 0 OR is_radius IS NULL").get();
   return {
-    total:        db.prepare('SELECT COUNT(*) as c FROM customers').get().c,
-    active:       db.prepare("SELECT COUNT(*) as c FROM customers WHERE status IN ('active', 'ditangguhkan')").get().c,
+    total: db.prepare('SELECT COUNT(*) as c FROM customers').get().c,
+    active: db.prepare("SELECT COUNT(*) as c FROM customers WHERE status IN ('active', 'ditangguhkan')").get().c,
     ditangguhkan: db.prepare("SELECT COUNT(*) as c FROM customers WHERE status='ditangguhkan'").get().c,
-    suspended:    db.prepare("SELECT COUNT(*) as c FROM customers WHERE status='suspended'").get().c,
-    inactive:     db.prepare("SELECT COUNT(*) as c FROM customers WHERE status='inactive'").get().c,
-    unpaid:       unpaidRow ? (unpaidRow.c || 0) : 0,
-    radius:       radiusRow ? (radiusRow.c || 0) : 0,
-    mikrotik:     mikrotikRow ? (mikrotikRow.c || 0) : 0,
+    suspended: db.prepare("SELECT COUNT(*) as c FROM customers WHERE status='suspended'").get().c,
+    frozen: db.prepare("SELECT COUNT(*) as c FROM customers WHERE status='frozen'").get().c,
+    inactive: db.prepare("SELECT COUNT(*) as c FROM customers WHERE status='inactive'").get().c,
+    unpaid: unpaidRow ? (unpaidRow.c || 0) : 0,
+    radius: radiusRow ? (radiusRow.c || 0) : 0,
+    mikrotik: mikrotikRow ? (mikrotikRow.c || 0) : 0,
   };
 }
 
@@ -612,7 +635,7 @@ function deletePackage(id) {
 function findCustomerByAny(val) {
   if (!val) return null;
   const cleanVal = val.toString().trim();
-  
+
   // 1. Try Phone (Priority for Login)
   const phoneDigits = cleanVal.replace(/\D/g, '');
   if (phoneDigits.length >= 8) {
@@ -638,7 +661,7 @@ function findCustomerByAny(val) {
   // Handle ONU MAC format like: F4B5AA-ZXHN%20F477-01FFFFFFFF011FFF23F4B5AA7D806FBA
   const byMac = db.prepare('SELECT id FROM customers WHERE mac_address = ?').get(cleanVal);
   if (byMac) return getCustomerById(byMac.id);
-  
+
   // Try partial MAC match (first part before dash for ONU format)
   if (cleanVal.includes('-')) {
     const macPrefix = cleanVal.split('-')[0];
@@ -653,31 +676,12 @@ function findCustomerByAny(val) {
     const c = getCustomerById(parseInt(cleanVal));
     if (c) return c;
   }
-  
+
   return null;
 }
 
-async function suspendCustomer(id) {
-  const customer = getCustomerById(id);
-  if (!customer) throw new Error('Pelanggan tidak ditemukan');
-  
+async function _applyNetworkIsolation(customer, effectiveRouterId, logTag = 'suspendCustomer') {
   const mikrotikSvc = require('./mikrotikService');
-
-  // Get effective router_id (respects multi-router mode setting)
-  const effectiveRouterId = getEffectiveRouterId(customer.router_id);
-
-  // Validate router_id is present if customer has MikroTik connection
-  const hasMikrotikConnection = customer.connection_type === 'pppoe' && customer.pppoe_username
-    || customer.connection_type === 'static' && customer.static_ip
-    || customer.connection_type === 'hotspot' && customer.hotspot_username;
-  
-  if (hasMikrotikConnection && !effectiveRouterId) {
-    logger.warn(`[suspendCustomer] Pelanggan "${customer.name}" (ID: ${id}) memiliki koneksi ${customer.connection_type} tapi router_id NULL dan tidak ada default router. Isolir lokal hanya, MikroTik tidak diupdate.`);
-    updateCustomer(id, { ...customer, status: 'suspended' });
-    return;
-  }
-
-  // UPDATE MIKROTIK DULU sebelum update database status (priority: network change)
   try {
     if (customer.connection_type === 'static' && customer.static_ip) {
       const pkg = getPackageById(customer.package_id);
@@ -700,27 +704,44 @@ async function suspendCustomer(id) {
       try {
         await mikrotikSvc.setPppoeProfile(customer.pppoe_username, isolirProfile, effectiveRouterId);
       } catch (pErr) {
-        logger.error(`[suspendCustomer] Gagal ubah profil PPPoE di MikroTik untuk "${customer.pppoe_username}": ${pErr.message}`);
+        logger.error(`[${logTag}] Gagal ubah profil PPPoE di MikroTik untuk "${customer.pppoe_username}": ${pErr.message}`);
       }
       try {
         await mikrotikSvc.kickPppoeUser(customer.pppoe_username, effectiveRouterId);
       } catch (kErr) {
-        logger.warn(`[suspendCustomer] Info kick sesi PPPoE "${customer.pppoe_username}": ${kErr.message}`);
+        logger.warn(`[${logTag}] Info kick sesi PPPoE "${customer.pppoe_username}": ${kErr.message}`);
       }
       if (effectiveRouterId) {
         try {
           await mikrotikSvc.ensurePppProfileIsolirAddressListHook(isolirProfile, effectiveRouterId);
         } catch (e) {
-          logger.warn(`[suspendCustomer] Hook profil isolir "${isolirProfile}" di router ${effectiveRouterId}: ${e.message}`);
+          logger.warn(`[${logTag}] Hook profil isolir "${isolirProfile}" di router ${effectiveRouterId}: ${e.message}`);
         }
       }
     } else if (customer.connection_type === 'hotspot' && customer.hotspot_username) {
       await mikrotikSvc.setHotspotUserDisabled(customer.hotspot_username, true, effectiveRouterId);
     }
   } catch (mikrotikErr) {
-    logger.error(`[suspendCustomer] GAGAL ubah profil di MikroTik: ${mikrotikErr.message}. Tetap update status ke database.`);
-    // Continue execution - update database status despite MikroTik error (graceful degradation)
+    logger.error(`[${logTag}] GAGAL ubah profil di MikroTik: ${mikrotikErr.message}. Tetap update status ke database.`);
   }
+}
+
+async function suspendCustomer(id) {
+  const customer = getCustomerById(id);
+  if (!customer) throw new Error('Pelanggan tidak ditemukan');
+
+  const effectiveRouterId = getEffectiveRouterId(customer.router_id);
+  const hasMikrotikConnection = customer.connection_type === 'pppoe' && customer.pppoe_username
+    || customer.connection_type === 'static' && customer.static_ip
+    || customer.connection_type === 'hotspot' && customer.hotspot_username;
+
+  if (hasMikrotikConnection && !effectiveRouterId) {
+    logger.warn(`[suspendCustomer] Pelanggan "${customer.name}" (ID: ${id}) memiliki koneksi ${customer.connection_type} tapi router_id NULL dan tidak ada default router. Isolir lokal hanya, MikroTik tidak diupdate.`);
+    updateCustomer(id, { ...customer, status: 'suspended' });
+    return true;
+  }
+
+  await _applyNetworkIsolation(customer, effectiveRouterId, 'suspendCustomer');
 
   // Update database status SETELAH MikroTik berhasil (atau gagal tapi continue)
   updateCustomer(id, { ...customer, status: 'suspended' });
@@ -769,8 +790,48 @@ async function suspendCustomer(id) {
   return true;
 }
 
-function _handleUnsuspendInvoice(id, customer, wasSuspended, targetStatus) {
-  if (wasSuspended && (targetStatus === 'active' || targetStatus === 'ditangguhkan') && customer.package_id) {
+async function freezeCustomer(id, options = {}) {
+  const customer = getCustomerById(id);
+  if (!customer) throw new Error('Pelanggan tidak ditemukan');
+
+  const reason = String(options.reason || '').trim();
+  const effectiveRouterId = getEffectiveRouterId(customer.router_id);
+  const hasMikrotikConnection = customer.connection_type === 'pppoe' && customer.pppoe_username
+    || customer.connection_type === 'static' && customer.static_ip
+    || customer.connection_type === 'hotspot' && customer.hotspot_username;
+
+  if (!hasMikrotikConnection || effectiveRouterId) {
+    await _applyNetworkIsolation(customer, effectiveRouterId, 'freezeCustomer');
+  } else {
+    logger.warn(`[freezeCustomer] Pelanggan "${customer.name}" (ID: ${id}) tidak memiliki router_id aktif. Freeze lokal hanya.`);
+  }
+
+  updateCustomer(id, { ...customer, status: 'frozen' });
+  db.prepare("UPDATE customers SET frozen_at = NOW_LOCAL(), frozen_reason = ? WHERE id = ?").run(reason, id);
+
+  if (options.sendWa && customer.phone) {
+    try {
+      const { getSetting } = require('../config/settingsManager');
+      if (getSetting('whatsapp_enabled', false)) {
+        const { sendWA } = await import('./whatsappBot.mjs');
+        const reasonLine = reason ? `\nCatatan: ${reason}` : '';
+        const msg =
+          `Halo *${customer.name || 'Pelanggan'}*,\n\n` +
+          `Layanan internet Anda saat ini dinonaktifkan sementara (Status: *Freeze / Libur*).${reasonLine}\n` +
+          `Selama masa libur, tagihan bulanan tidak akan diterbitkan. Silakan hubungi admin apabila ingin mengaktifkan kembali.\n\n` +
+          `Terima kasih.`;
+        await sendWA(customer.phone, msg, { spintax: false });
+      }
+    } catch (waErr) {
+      logger.warn(`[freezeCustomer] Gagal kirim WA info freeze: ${waErr.message}`);
+    }
+  }
+
+  return getCustomerById(id);
+}
+
+function _handleUnsuspendInvoice(id, customer, shouldGenerateInvoice, targetStatus) {
+  if (shouldGenerateInvoice && (targetStatus === 'active' || targetStatus === 'ditangguhkan') && customer.package_id) {
     try {
       const now = new Date();
       const curMonth = now.getMonth() + 1;
@@ -779,19 +840,23 @@ function _handleUnsuspendInvoice(id, customer, wasSuspended, targetStatus) {
       if (!existingCurInv) {
         const billingSvc = require('./billingService');
         billingSvc.generateInvoiceForCustomer(id, curMonth, curYear);
-        logger.info(`[activateCustomer] Pelanggan "${customer.name}" (ID: ${id}) dibuka dari isolir (status: ${targetStatus}). Tagihan periode berjalan ${curMonth}/${curYear} otomatis diterbitkan.`);
+        logger.info(`[activateCustomer] Pelanggan "${customer.name}" (ID: ${id}) diaktifkan (status: ${targetStatus}). Tagihan periode berjalan ${curMonth}/${curYear} otomatis diterbitkan.`);
+        return true;
       }
     } catch (invErr) {
       logger.error(`[activateCustomer] Gagal generate tagihan periode berjalan untuk pelanggan "${customer.name}" (ID: ${id}): ${invErr.message}`);
     }
   }
+  return false;
 }
 
-async function activateCustomer(id, targetStatus = 'active') {
+async function activateCustomer(id, targetStatus = 'active', options = {}) {
   const customer = getCustomerById(id);
   if (!customer) throw new Error('Pelanggan tidak ditemukan');
-  
+
   const wasSuspended = (customer.status === 'suspended' || customer.status === 'isolated');
+  const wasFrozen = (customer.status === 'frozen');
+  const shouldGenerateInvoice = !options.skipAutoInvoice && (wasSuspended || (wasFrozen && Boolean(options.generateInvoice)));
 
   // Get effective router_id (respects multi-router mode setting)
   const effectiveRouterId = getEffectiveRouterId(customer.router_id);
@@ -800,11 +865,11 @@ async function activateCustomer(id, targetStatus = 'active') {
   const hasMikrotikConnection = customer.connection_type === 'pppoe' && customer.pppoe_username
     || customer.connection_type === 'static' && customer.static_ip
     || customer.connection_type === 'hotspot' && customer.hotspot_username;
-  
+
   if (hasMikrotikConnection && !effectiveRouterId) {
     logger.warn(`[activateCustomer] Pelanggan "${customer.name}" (ID: ${id}) memiliki koneksi ${customer.connection_type} tapi router_id NULL dan tidak ada default router. Aktivasi lokal hanya, MikroTik tidak diupdate.`);
     updateCustomer(id, { ...customer, status: targetStatus });
-    _handleUnsuspendInvoice(id, customer, wasSuspended, targetStatus);
+    _handleUnsuspendInvoice(id, customer, shouldGenerateInvoice, targetStatus);
     return;
   }
 
@@ -830,14 +895,15 @@ async function activateCustomer(id, targetStatus = 'active') {
       }, effectiveRouterId);
     } else if (customer.pppoe_username) {
       const pkg = getPackageById(customer.package_id);
-      const addonSvc = require('./addonService');
+      const addonSvc = require('./addonService');
+
       const targetProfile = addonSvc.getEffectiveProfileForCustomer({ ...customer, status: targetStatus }, pkg);
-      
+
       // Validasi profile tidak kosong
       if (!targetProfile || String(targetProfile).trim() === '') {
         logger.warn(`[activateCustomer] Profile kosong untuk PPPoE user "${customer.pppoe_username}". Gunakan profile 'default'.`);
       }
-      
+
       await mikrotikSvc.setPppoeProfile(customer.pppoe_username, targetProfile, effectiveRouterId);
       try {
         await mikrotikSvc.kickPppoeUser(customer.pppoe_username, effectiveRouterId);
@@ -862,8 +928,28 @@ async function activateCustomer(id, targetStatus = 'active') {
 
   // Update database status SETELAH MikroTik berhasil (atau gagal tapi continue)
   updateCustomer(id, { ...customer, status: targetStatus });
-  _handleUnsuspendInvoice(id, customer, wasSuspended, targetStatus);
-  return true;
+  const invoiceGenerated = _handleUnsuspendInvoice(id, customer, shouldGenerateInvoice, targetStatus);
+  return { ok: true, invoiceGenerated };
+}
+
+async function unfreezeCustomer(id, options = {}) {
+  const customer = getCustomerById(id);
+  if (!customer) throw new Error('Pelanggan tidak ditemukan');
+
+  const generateInvoice = Boolean(options.generateInvoice);
+  const unpaid = db.prepare("SELECT COUNT(*) as cnt FROM invoices WHERE customer_id=? AND status='unpaid'").get(id)?.cnt || 0;
+  const targetStatus = generateInvoice ? 'active' : (unpaid > 0 ? 'ditangguhkan' : 'active');
+
+  const res = await activateCustomer(id, targetStatus, {
+    skipAutoInvoice: !generateInvoice,
+    generateInvoice
+  });
+
+  db.prepare("UPDATE customers SET frozen_at = NULL, frozen_reason = '' WHERE id = ?").run(id);
+  return {
+    customer: getCustomerById(id),
+    invoiceGenerated: Boolean(res && res.invoiceGenerated)
+  };
 }
 
 /**
@@ -898,7 +984,7 @@ async function topupCustomerBalance(customerId, amount, note = '', actorName = '
 
     const orderId = `MANUAL-${Date.now()}`;
     const desc = note ? note.trim() : (isDeduct ? `Penyesuaian/Pemotongan Saldo oleh ${actorName}` : `Deposit Manual oleh ${actorName}`);
-    
+
     try {
       db.prepare(`
         INSERT INTO customer_topup_requests (
@@ -927,20 +1013,20 @@ async function topupCustomerBalance(customerId, amount, note = '', actorName = '
         if (whatsappStatus.connection === 'open') {
           const waMsg = !isDeduct
             ? `✅ *DEPOSIT SALDO BERHASIL*\n\n` +
-              `Halo *${customer.name}*,\n` +
-              `Deposit saldo dompet Anda telah berhasil ditambahkan oleh pihak admin/kasir.\n\n` +
-              `💰 *Nominal:* Rp ${amt.toLocaleString('id-ID')}\n` +
-              `💳 *Total Saldo Sekarang:* Rp ${after.toLocaleString('id-ID')}\n` +
-              `📝 *Keterangan:* ${note || 'Setor Tunai / Manual'}\n` +
-              `👤 *Diterima oleh:* ${actorName}\n\n` +
-              `Saldo dapat langsung digunakan untuk pembelian pulsa, paket data, voucher, atau token PLN di portal/aplikasi Alijaya. Terima kasih!`
+            `Halo *${customer.name}*,\n` +
+            `Deposit saldo dompet Anda telah berhasil ditambahkan oleh pihak admin/kasir.\n\n` +
+            `💰 *Nominal:* Rp ${amt.toLocaleString('id-ID')}\n` +
+            `💳 *Total Saldo Sekarang:* Rp ${after.toLocaleString('id-ID')}\n` +
+            `📝 *Keterangan:* ${note || 'Setor Tunai / Manual'}\n` +
+            `👤 *Diterima oleh:* ${actorName}\n\n` +
+            `Saldo dapat langsung digunakan untuk pembelian pulsa, paket data, voucher, atau token PLN di portal/aplikasi Alijaya. Terima kasih!`
             : `⚠️ *PENYESUAIAN SALDO DOMPET*\n\n` +
-              `Halo *${customer.name}*,\n` +
-              `Terdapat penyesuaian/pemotongan saldo dompet Anda oleh pihak admin.\n\n` +
-              `🔻 *Nominal:* -Rp ${amt.toLocaleString('id-ID')}\n` +
-              `💳 *Sisa Saldo:* Rp ${after.toLocaleString('id-ID')}\n` +
-              `📝 *Keterangan:* ${note || 'Penyesuaian Saldo'}\n` +
-              `👤 *Petugas:* ${actorName}`;
+            `Halo *${customer.name}*,\n` +
+            `Terdapat penyesuaian/pemotongan saldo dompet Anda oleh pihak admin.\n\n` +
+            `🔻 *Nominal:* -Rp ${amt.toLocaleString('id-ID')}\n` +
+            `💳 *Sisa Saldo:* Rp ${after.toLocaleString('id-ID')}\n` +
+            `📝 *Keterangan:* ${note || 'Penyesuaian Saldo'}\n` +
+            `👤 *Petugas:* ${actorName}`;
 
           await sendWA(customer.phone, waMsg);
         }
@@ -964,6 +1050,6 @@ async function topupCustomerBalance(customerId, amount, note = '', actorName = '
 module.exports = {
   getAllCustomers, getAllCustomerAreas, getCustomerById, createCustomer, updateCustomer, deleteCustomer, getCustomerStats,
   getAllPackages, getPackageById, createPackage, updatePackage, deletePackage,
-  suspendCustomer, activateCustomer, findCustomerByAny, updateCustomerCablePath,
+  suspendCustomer, freezeCustomer, unfreezeCustomer, activateCustomer, findCustomerByAny, updateCustomerCablePath,
   resetPromoCyclesUsed, getEffectiveRouterId, topupCustomerBalance
 };
