@@ -610,6 +610,57 @@
           </div>
         </div>
 
+        <!-- Notifikasi Harian Petugas Kolektor (WhatsApp) -->
+        <div class="section-card">
+          <div class="section-card-hd">
+            <h6><i class="bi bi-bell-fill" style="color:#f59e0b;"></i> Notifikasi Harian Petugas Kolektor (WhatsApp)</h6>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-g btn-sm" onclick="previewCollectorNotif()"><i class="bi bi-eye"></i> Preview</button>
+              <button type="button" class="btn btn-g btn-sm" id="btnTestColNotif" onclick="testCollectorNotif()"><i class="bi bi-send"></i> Kirim Tes Sekarang</button>
+            </div>
+          </div>
+          <div class="section-card-bd">
+            <div class="form-row">
+              <div class="fg">
+                <label class="fl">Status Notifikasi Kolektor</label>
+                <select class="fs" name="collector_notif_enabled">
+                  <option value="true" <%= settings.collector_notif_enabled !== false ? 'selected' : '' %>>Aktif</option>
+                  <option value="false" <%= settings.collector_notif_enabled === false ? 'selected' : '' %>>Nonaktif</option>
+                </select>
+              </div>
+              <div class="fg">
+                <label class="fl">Jam Kirim Otomatis (WIB)</label>
+                <input class="fc" type="time" name="collector_notif_time" value="<%= settings.collector_notif_time || '07:00' %>">
+                <div style="font-size:10px; color:var(--muted); margin-top:4px">Default jam 07:00 WIB setiap pagi (1 pesan ringkasan per hari per petugas).</div>
+              </div>
+            </div>
+
+            <div class="fg">
+              <label class="fl">Kondisi Pengiriman</label>
+              <select class="fs" name="collector_notif_mode">
+                <option value="today_or_multi" <%= (settings.collector_notif_mode || 'today_or_multi') === 'today_or_multi' ? 'selected' : '' %>>Kirim jika ada jadwal tagih hari ini ATAU ada pelanggan menunggak/dobel tagihan</option>
+                <option value="only_today" <%= settings.collector_notif_mode === 'only_today' ? 'selected' : '' %>>Kirim hanya jika ada jadwal tagih tanggal hari ini</option>
+                <option value="always" <%= settings.collector_notif_mode === 'always' ? 'selected' : '' %>>Kirim setiap hari meski 0 tagihan</option>
+              </select>
+            </div>
+
+            <div class="fg">
+              <label class="fl">Template Pesan WhatsApp Kolektor</label>
+              <% const defaultColTpl = "Halo *{{nama}}*,\nRingkasan penagihan hari ini (*{{tanggal}}*):\n\n• Jadwal tagih hari ini: *{{jumlah_hari_ini}} pelanggan* ({{total_hari_ini}})\n• Menunggak / dobel tagihan: *{{jumlah_dobel}} pelanggan* ({{total_dobel}})\n\nSilakan cek aplikasi untuk detailnya."; %>
+              <textarea class="fc" name="collector_notif_template" rows="6" style="font-family:inherit; line-height:1.45;"><%= settings.collector_notif_template || defaultColTpl %></textarea>
+              <div style="font-size:10.5px; color:var(--muted); margin-top:5px;">
+                Variabel tersedia:
+                <code>{{nama}}</code>, <code>{{area}}</code>, <code>{{tanggal}}</code>,
+                <code>{{jumlah_hari_ini}}</code>, <code>{{total_hari_ini}}</code>,
+                <code>{{jumlah_dobel}}</code> (menunggak/dobel), <code>{{total_dobel}}</code>,
+                <code>{{jumlah_unpaid}}</code>, <code>{{total_unpaid}}</code>.
+              </div>
+            </div>
+
+            <div id="collectorNotifFeedback" style="display:none; margin-top:10px; padding:10px 12px; border-radius:8px; border:1px solid var(--border); background:var(--bg2); font-size:12px;"></div>
+          </div>
+        </div>
+
         <div class="settings-save-footer">
           <button type="submit" class="btn btn-p"><i class="bi bi-floppy-fill"></i> Simpan Pengaturan Bot</button>
         </div>
@@ -1544,6 +1595,70 @@ async function clearEwalletLogs() {
       alert('Payload EMVCo berhasil disalin!');
     });
   }
+
+function escColHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+async function previewCollectorNotif() {
+  const box = document.getElementById('collectorNotifFeedback');
+  if (!box) return;
+  box.style.display = 'block';
+  box.innerHTML = '<span style="color:var(--muted);">Memuat ringkasan tagihan kolektor...</span>';
+  try {
+    const res = await fetch('/admin/api/collector-notif/preview');
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Gagal memuat preview');
+    if (!data.summary || data.summary.length === 0) {
+      box.innerHTML = '<span style="color:var(--muted);">Belum ada petugas kolektor aktif.</span>';
+      return;
+    }
+    box.innerHTML = data.summary.map(c => `
+      <div style="padding:8px 0; border-bottom:1px solid var(--border);">
+        <div style="font-weight:700;">${escColHtml(c.name)} (${escColHtml(c.phone || 'Belum ada No. HP')}) &bull; Area: ${escColHtml(c.area || '-')}</div>
+        <div style="color:var(--muted); margin:3px 0;">Hari ini: <b>${c.stats.today_count}</b> pelanggan | Menunggak/dobel: <b>${c.stats.multi_count}</b> pelanggan | Terkirim terakhir: ${escColHtml(c.last_sent_date || '-')}</div>
+        <pre style="margin:6px 0 0; white-space:pre-wrap; font-family:inherit; background:var(--bg); padding:8px; border-radius:6px; border:1px solid var(--border);">${escColHtml(c.preview)}</pre>
+      </div>
+    `).join('');
+  } catch (err) {
+    box.innerHTML = `<span style="color:#ef4444;">Error: ${escColHtml(err.message)}</span>`;
+  }
+}
+
+async function testCollectorNotif() {
+  const box = document.getElementById('collectorNotifFeedback');
+  const btn = document.getElementById('btnTestColNotif');
+  if (!box || !btn) return;
+  if (!confirm('Kirim pesan tes WhatsApp ringkasan tagihan ke semua petugas kolektor aktif sekarang?')) return;
+  const orig = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Mengirim...';
+  box.style.display = 'block';
+  box.innerHTML = '<span style="color:var(--muted);">Mengirim notifikasi tes ke petugas kolektor...</span>';
+  try {
+    const res = await fetch('/admin/api/collector-notif/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    const data = await res.json();
+    if (!data.ok && data.message) {
+      box.innerHTML = `<span style="color:#f59e0b;">${escColHtml(data.message)}</span>`;
+      return;
+    }
+    if (!data.ok) throw new Error(data.error || 'Gagal kirim tes');
+    const lines = (data.results || []).map(r =>
+      `<div>• <b>${escColHtml(r.name)}</b> (${escColHtml(r.phone || '-')}): <b>${escColHtml(r.status)}</b>${r.reason ? ' (' + escColHtml(r.reason) + ')' : ''}</div>`
+    ).join('');
+    box.innerHTML = `<div style="font-weight:700; margin-bottom:4px;">Hasil Kirim Tes (${data.sentCount || 0} terkirim, ${data.skippedCount || 0} dilewati):</div>${lines}`;
+  } catch (err) {
+    box.innerHTML = `<span style="color:#ef4444;">Gagal: ${escColHtml(err.message)}</span>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+  }
+}
 
 setTimeout(loadEwalletLogs, 200);
 setTimeout(updateNotifHint, 250);

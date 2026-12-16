@@ -5674,6 +5674,44 @@ router.post('/api/telegram/sync', requireAdminSession, async (req, res) => {
   }
 });
 
+router.get('/api/collector-notif/preview', requireAdminSession, restrictToAdmin, (req, res) => {
+  try {
+    const collectorNotifSvc = require('../services/collectorNotifService');
+    const nowParts = collectorNotifSvc.getJakartaNowParts();
+    const collectors = db.prepare('SELECT * FROM collectors WHERE is_active = 1 ORDER BY id ASC').all();
+    const tpl = String(getSetting('collector_notif_template', '') || '').trim() || collectorNotifSvc.DEFAULT_COLLECTOR_NOTIF_TEMPLATE;
+    const summary = collectors.map(c => {
+      const stats = collectorNotifSvc.getCollectorDailyStats(c, nowParts);
+      return {
+        id: c.id,
+        name: c.name,
+        phone: c.phone || '',
+        area: c.area || '',
+        last_sent_date: c.last_collection_notif_date || '',
+        stats,
+        preview: collectorNotifSvc.formatCollectorMessage(tpl, c, stats, nowParts)
+      };
+    });
+    res.json({ ok: true, date: nowParts.dateStr, summary });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+router.post('/api/collector-notif/test', requireAdminSession, restrictToAdmin, express.json(), async (req, res) => {
+  try {
+    const collectorNotifSvc = require('../services/collectorNotifService');
+    const collectorId = req.body && req.body.collectorId ? Number(req.body.collectorId) : null;
+    const result = await collectorNotifSvc.sendDailyCollectorNotifications({
+      isTest: true,
+      collectorId: collectorId || undefined
+    });
+    res.json(result);
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
 router.post('/settings', requireAdminSession, express.urlencoded({ extended: true }), (req, res) => {
   try {
     const newSettings = { ...req.body };
@@ -5711,6 +5749,27 @@ router.post('/settings', requireAdminSession, express.urlencoded({ extended: tru
     newSettings.auto_backup_enabled = (newSettings.auto_backup_enabled === 'true');
     newSettings.use_builtin_acs = (newSettings.use_builtin_acs === 'true' || newSettings.use_builtin_acs === true);
     newSettings.whatsapp_send_pdf_invoice = (newSettings.whatsapp_send_pdf_invoice === 'true' || newSettings.whatsapp_send_pdf_invoice === true);
+
+    // Notifikasi Harian Petugas Kolektor
+    if (newSettings.collector_notif_enabled !== undefined) {
+      newSettings.collector_notif_enabled = (newSettings.collector_notif_enabled === 'true' || newSettings.collector_notif_enabled === true);
+    }
+    if (newSettings.collector_notif_time !== undefined) {
+      const tMatch = String(newSettings.collector_notif_time || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (tMatch) {
+        const hh = String(Math.min(23, Math.max(0, parseInt(tMatch[1], 10)))).padStart(2, '0');
+        const mm = String(Math.min(59, Math.max(0, parseInt(tMatch[2], 10)))).padStart(2, '0');
+        newSettings.collector_notif_time = `${hh}:${mm}`;
+      } else {
+        newSettings.collector_notif_time = '07:00';
+      }
+    }
+    if (newSettings.collector_notif_mode) {
+      newSettings.collector_notif_mode = String(newSettings.collector_notif_mode).trim();
+    }
+    if (newSettings.collector_notif_template !== undefined) {
+      newSettings.collector_notif_template = String(newSettings.collector_notif_template || '').trim();
+    }
 
     // Billing Due Date & Isolir Policy
     if (newSettings.due_date_day !== undefined) newSettings.due_date_day = Math.min(31, Math.max(1, parseInt(newSettings.due_date_day) || 20));

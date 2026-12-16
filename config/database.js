@@ -1343,6 +1343,15 @@ try {
   console.error('Failed to migrate customer_addons table:', e);
 }
 
+try {
+  const colCols = db.prepare("PRAGMA table_info(collectors)").all();
+  if (!colCols.some(c => c.name === 'last_collection_notif_date')) {
+    db.exec("ALTER TABLE collectors ADD COLUMN last_collection_notif_date TEXT DEFAULT ''");
+  }
+} catch (e) {
+  console.error('Failed to migrate collectors notif columns:', e);
+}
+
 module.exports = db;
 module.exports.getAppSetting = getAppSetting;
 module.exports.saveAppSetting = saveAppSetting;

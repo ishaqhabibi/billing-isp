@@ -837,6 +837,24 @@ function startCronJobs() {
     }
   });
 
+  // 11. Notifikasi Harian Petugas Kolektor via WhatsApp (cek tiap menit agar jam kirim fleksibel dari Pengaturan Admin, default 07:00 WIB)
+  const collectorNotifSvc = require('./collectorNotifService');
+  let isCollectorNotifRunning = false;
+  cron.schedule('* * * * *', async () => {
+    if (isCollectorNotifRunning) return;
+    isCollectorNotifRunning = true;
+    try {
+      const res = await collectorNotifSvc.sendDailyCollectorNotifications();
+      if (res && !res.skipped && (res.sentCount > 0 || res.skippedCount > 0)) {
+        logger.info(`[CRON] Notifikasi Kolektor (${res.time}): terkirim=${res.sentCount}, dilewati=${res.skippedCount}`);
+      }
+    } catch (e) {
+      logger.warn(`[CRON] Error Notifikasi Harian Kolektor: ${e.message}`);
+    } finally {
+      isCollectorNotifRunning = false;
+    }
+  }, cronOptions);
+
   logger.info('[CRON] Semua tugas penjadwalan telah aktif.');
 }
 
