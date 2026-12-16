@@ -171,6 +171,9 @@
       async function sendTestFonnte() {
         const phone = document.getElementById('test_fonnte_phone').value.trim();
         const msg = document.getElementById('test_fonnte_msg').value.trim();
+        const token = document.getElementById('fonnte_token')?.value.trim() || '';
+        const apiUrl = document.querySelector('input[name="fonnte_api_url"]')?.value.trim() || '';
+        const countryCode = document.querySelector('input[name="fonnte_country_code"]')?.value.trim() || '';
         const resDiv = document.getElementById('test_fonnte_result');
 
         if (!phone) {
@@ -187,7 +190,7 @@
           const resp = await fetch('/admin/whatsapp/test-fonnte', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ phone, message: msg })
+            body: JSON.stringify({ phone, message: msg, token, apiUrl, countryCode })
           });
           const data = await resp.json();
 

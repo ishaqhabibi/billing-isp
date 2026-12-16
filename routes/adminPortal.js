@@ -7850,11 +7850,11 @@ router.post('/whatsapp/gateway-settings', requireAdminSession, express.urlencode
 
 router.post('/whatsapp/test-fonnte', requireAdminSession, express.json(), async (req, res) => {
   try {
-    const { phone, message } = req.body;
+    const { phone, message, token, apiUrl, countryCode } = req.body;
     if (!phone) return res.status(400).json({ success: false, error: 'Nomor HP tujuan wajib diisi.' });
 
     const fonnteSvc = require('../services/fonnteWhatsappService');
-    const result = await fonnteSvc.testFonnteConnection(phone, message);
+    const result = await fonnteSvc.testFonnteConnection(phone, message, { token, apiUrl, countryCode });
     res.json({ success: true, message: 'Pesan berhasil dikirim via Fonnte Gateway!', data: result });
   } catch (e) {
     res.status(500).json({ success: false, error: e.message });

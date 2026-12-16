@@ -28,13 +28,13 @@ async function sendFonnteMessage(toPhone, messageText, options = {}) {
   const phone = normalizePhone(toPhone);
   if (!phone) throw new Error('Nomor tujuan WhatsApp tidak valid.');
 
-  const token = getSetting('fonnte_token', '');
+  const token = String(options.token || getSetting('fonnte_token', '') || '').trim();
   if (!token) {
     throw new Error('Token Fonnte belum dikonfigurasi. Harap isi API Token Fonnte di menu Pengaturan WhatsApp.');
   }
 
-  const apiUrl = getSetting('fonnte_api_url', 'https://api.fonnte.com/send').trim() || 'https://api.fonnte.com/send';
-  const countryCode = getSetting('fonnte_country_code', '62').trim() || '62';
+  const apiUrl = String(options.apiUrl || getSetting('fonnte_api_url', 'https://api.fonnte.com/send') || '').trim() || 'https://api.fonnte.com/send';
+  const countryCode = String(options.countryCode || getSetting('fonnte_country_code', '62') || '').trim() || '62';
 
   const payload = {
     target: phone,
@@ -110,9 +110,9 @@ async function sendFonnteMessage(toPhone, messageText, options = {}) {
 /**
  * Test Koneksi / Kirim Pesan Uji Coba Fonnte
  */
-async function testFonnteConnection(targetPhone, customMessage) {
+async function testFonnteConnection(targetPhone, customMessage, options = {}) {
   const msg = customMessage || '🔔 *Tes Koneksi Fonnte WhatsApp Gateway Berhasil!*\n\nSistem Billing RTRW Net siap mengirimkan notifikasi otomatis melalui gateway Fonnte.';
-  return await sendFonnteMessage(targetPhone, msg);
+  return await sendFonnteMessage(targetPhone, msg, options);
 }
 
 /**
