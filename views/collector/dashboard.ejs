@@ -3497,7 +3497,7 @@
                           <% } else if (!isPaid && !isPending) { %>
                             <div class="card-action-grid">
                               <button type="button" class="btn-card-reschedule"
-                                onclick="openPromiseModal('<%= inv.customer_id %>', '<%= inv.customer_name ? inv.customer_name.replace(/'/g, '\\\'') : '' %>', <%= inv.billing_day || inv.isolate_day || 1 %>)">
+                                onclick="openPromiseModal('<%= inv.customer_id %>', '<%= inv.customer_name ? inv.customer_name.replace(/'/g, '\\\'') : '' %>', <%= inv.regular_billing_day || inv.billing_day || inv.isolate_day || 1 %>)">
                                 Janji Bayar
                               </button>
                               <button type="button" class="btn-card-pay"
@@ -4062,6 +4062,8 @@
         <form action="/collector/promise" method="POST">
           <input type="hidden" name="customer_id" id="modalPromiseCustomerId">
           <input type="hidden" name="promised_day" id="modalPromiseDayInput" value="22">
+          <input type="hidden" name="period_month" id="modalPromiseMonthInput" value="<%= month %>">
+          <input type="hidden" name="period_year" id="modalPromiseYearInput" value="<%= year %>">
 
           <div style="padding: 18px 22px 16px;">
             <% 
@@ -4170,7 +4172,7 @@
 
               <div style="font-size: 11.5px; color: var(--m3-on-surface-variant); margin-top: 7px; display: flex; align-items: center; gap: 5px;">
                 <i class="bi bi-info-circle" style="font-size: 12px; opacity: 0.7;"></i>
-                <span>Pelanggan otomatis masuk daftar prioritas <b>'Hari Ini'</b> pada tanggal tersebut.</span>
+                <span>Hanya berlaku <b>sementara di bulan ini</b>. Bulan berikutnya otomatis kembali ke jadwal rutin semula.</span>
               </div>
             </div>
 
@@ -4996,10 +4998,14 @@
       if (trigger) trigger.classList.remove('open');
     }
 
-    function openPromiseModal(customerId, customerName, currentDay) {
+    function openPromiseModal(customerId, customerName, currentDay, periodMonth, periodYear) {
       document.getElementById('modalPromiseCustomerId').value = customerId;
       document.getElementById('modalPromiseCustName').textContent = customerName;
       document.getElementById('modalPromiseCurrentDay').textContent = 'Tanggal ' + (currentDay || '-');
+      const mInput = document.getElementById('modalPromiseMonthInput');
+      const yInput = document.getElementById('modalPromiseYearInput');
+      if (mInput) mInput.value = periodMonth || <%= Number(month) %>;
+      if (yInput) yInput.value = periodYear || <%= Number(year) %>;
       const noteInput = document.getElementById('modalPromiseNoteInput');
       if (noteInput) noteInput.value = '';
 
@@ -6014,7 +6020,7 @@
                 <i class="bi bi-cash-coin me-1"></i> Terima Bayar
               </button>
               <button type="button" class="btn btn-sm btn-outline-secondary" style="border-radius:10px; font-weight:700; font-size:12px;"
-                onclick="openPromiseModal('${c.customer_id}', '${jsName}', ${c.schedule_day})">
+                onclick="openPromiseModal('${c.customer_id}', '${jsName}', ${c.regular_day || c.schedule_day}, ${d.month}, ${d.year})">
                 <i class="bi bi-calendar-event me-1"></i> Janji
               </button>
               ${waDigits ? `<a href="https://wa.me/${waDigits}" target="_blank" class="btn btn-sm btn-outline-success" style="border-radius:10px; font-weight:700; font-size:12px;" title="Chat WA"><i class="bi bi-whatsapp"></i></a>` : ''}
@@ -6033,8 +6039,11 @@
           `;
         }
 
-        const promiseHtml = c.promise_note
-          ? `<div style="font-size:11px; color:#d97706; margin-top:3px;"><i class="bi bi-chat-left-text me-1"></i>${escapeCalHtml(c.promise_note)}</div>`
+        const promiseInfoParts = [];
+        if (c.is_promised) promiseInfoParts.push(`Janji Bayar sementara Tgl ${c.schedule_day} (rutin Tgl ${c.regular_day})`);
+        if (c.promise_note) promiseInfoParts.push(c.promise_note);
+        const promiseHtml = promiseInfoParts.length > 0
+          ? `<div style="font-size:11px; color:#d97706; margin-top:3px;"><i class="bi bi-chat-left-text me-1"></i>${escapeCalHtml(promiseInfoParts.join(' • '))}</div>`
           : '';
 
         return `

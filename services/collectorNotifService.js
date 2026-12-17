@@ -2,6 +2,51 @@ const db = require('../config/database');
 const { getSetting } = require('../config/settingsManager');
 const { logger } = require('../config/logger');
 
+let _promisesTableReady = false;
+function ensureCollectorPromisesTable() {
+  if (_promisesTableReady) return;
+  try {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS collector_promises (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        customer_id INTEGER NOT NULL,
+        collector_id INTEGER NOT NULL,
+        original_day INTEGER,
+        promised_day INTEGER NOT NULL,
+        period_month INTEGER,
+        period_year INTEGER,
+        note TEXT,
+        created_at DATETIME DEFAULT (DATETIME('now', 'localtime'))
+      )
+    `);
+    const cols = db.prepare('PRAGMA table_info(collector_promises)').all().map(c => c.name);
+    if (!cols.includes('period_month')) {
+      db.exec('ALTER TABLE collector_promises ADD COLUMN period_month INTEGER');
+    }
+    if (!cols.includes('period_year')) {
+      db.exec('ALTER TABLE collector_promises ADD COLUMN period_year INTEGER');
+    }
+    _promisesTableReady = true;
+  } catch (e) {
+    logger.warn('[CollectorPromise] Gagal inisialisasi tabel collector_promises: ' + e.message);
+  }
+}
+
+function getPromiseJoinSql(alias = 'cp') {
+  return `
+    LEFT JOIN (
+      SELECT cp1.customer_id, cp1.promised_day, cp1.note, cp1.created_at
+      FROM collector_promises cp1
+      INNER JOIN (
+        SELECT customer_id, MAX(id) as max_id
+        FROM collector_promises
+        WHERE period_month = ? AND period_year = ?
+        GROUP BY customer_id
+      ) cp2 ON cp1.id = cp2.max_id
+    ) ${alias} ON ${alias}.customer_id = c.id
+  `;
+}
+
 const DEFAULT_COLLECTOR_NOTIF_TEMPLATE =
   `Halo *{{nama}}*,\n` +
   `Ringkasan penagihan hari ini (*{{tanggal}}*):\n\n` +
@@ -76,6 +121,7 @@ function buildCollectorWhereClause(collectorId, collectorArea) {
 }
 
 function getCollectorDailyStats(collector, nowParts = getJakartaNowParts()) {
+  ensureCollectorPromisesTable();
   const { year, month, day } = nowParts;
   const periodYm = `${year}-${String(month).padStart(2, '0')}`;
   const periodYmNum = year * 100 + month;
@@ -83,15 +129,16 @@ function getCollectorDailyStats(collector, nowParts = getJakartaNowParts()) {
 
   const periodRow = db.prepare(`
     SELECT
-      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) AND COALESCE(c.billing_day, c.isolate_day)=? THEN 1 ELSE 0 END) as today_count,
-      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) AND COALESCE(c.billing_day, c.isolate_day)=? THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as today_total,
+      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) AND COALESCE(cp.promised_day, c.billing_day, c.isolate_day)=? THEN 1 ELSE 0 END) as today_count,
+      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) AND COALESCE(cp.promised_day, c.billing_day, c.isolate_day)=? THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as today_total,
       SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) THEN 1 ELSE 0 END) as unpaid_count,
       SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as unpaid_total
     FROM customers c
     LEFT JOIN packages p ON c.package_id = p.id
     LEFT JOIN invoices i ON i.customer_id = c.id AND i.period_month = ? AND i.period_year = ?
+    ${getPromiseJoinSql('cp')}
     WHERE ${where}
-  `).get(periodYm, day, periodYm, day, periodYm, periodYm, month, year, ...params) || {};
+  `).get(periodYm, day, periodYm, day, periodYm, periodYm, month, year, month, year, ...params) || {};
 
   // Hitung pelanggan menunggak (invoice bulan sebelumnya belum lunas ATAU memiliki >1 invoice unpaid / dobel tagihan)
   const arrearsRows = db.prepare(`
@@ -256,6 +303,7 @@ async function sendDailyCollectorNotifications(options = {}) {
  * @param {object} options { month, year, area }
  */
 function getCollectorBillingCalendar(collector, options = {}) {
+  ensureCollectorPromisesTable();
   const nowParts = getJakartaNowParts();
   const month = Math.max(1, Math.min(12, parseInt(options.month || nowParts.month, 10) || nowParts.month));
   const year = Math.max(2020, Math.min(2100, parseInt(options.year || nowParts.year, 10) || nowParts.year));
@@ -331,8 +379,12 @@ function getCollectorBillingCalendar(collector, options = {}) {
     const pRows = db.prepare(`
       SELECT customer_id, promised_day, note
       FROM collector_promises
-      WHERE id IN (SELECT MAX(id) FROM collector_promises GROUP BY customer_id)
-    `).all();
+      WHERE id IN (
+        SELECT MAX(id) FROM collector_promises
+        WHERE period_month = ? AND period_year = ?
+        GROUP BY customer_id
+      )
+    `).all(month, year);
     for (const p of pRows) promiseMap.set(Number(p.customer_id), p);
   } catch (_) {}
 
@@ -372,12 +424,13 @@ function getCollectorBillingCalendar(collector, options = {}) {
     );
     const isUnpaid = !isPaid && !hasPending;
 
-    const rawDay = Number(row.billing_day || row.isolate_day || 1) || 1;
+    const regularDay = Number(row.billing_day || row.isolate_day || 1) || 1;
+    const promise = promiseMap.get(Number(row.customer_id)) || null;
+    const rawDay = Number((promise && promise.promised_day) || regularDay) || 1;
     const scheduleDay = Math.min(daysInMonth, Math.max(1, rawDay));
     const amount = Number(row.amount || 0);
     const allUnpaid = unpaidAllMap.get(Number(row.customer_id)) || { count: 0, sum: 0 };
     const isMulti = allUnpaid.count > 1;
-    const promise = promiseMap.get(Number(row.customer_id)) || null;
 
     const item = {
       customer_id: Number(row.customer_id),
@@ -392,6 +445,8 @@ function getCollectorBillingCalendar(collector, options = {}) {
       unpaid_months_count: allUnpaid.count,
       unpaid_total_sum: allUnpaid.sum,
       schedule_day: scheduleDay,
+      regular_day: regularDay,
+      is_promised: Boolean(promise),
       billing_state: isPaid ? 'paid' : (hasPending ? 'pending' : 'unpaid'),
       is_isolated: custStatus === 'suspended',
       is_multi: isMulti,
@@ -448,6 +503,8 @@ function getCollectorBillingCalendar(collector, options = {}) {
 
 module.exports = {
   DEFAULT_COLLECTOR_NOTIF_TEMPLATE,
+  ensureCollectorPromisesTable,
+  getPromiseJoinSql,
   getJakartaNowParts,
   buildCollectorWhereClause,
   getCollectorDailyStats,

@@ -763,23 +763,27 @@ router.get('/app/collector/dashboard', requireCollectorApiAuth, (req, res) => {
     const todayDay = now.getDate();
     const curMonth = now.getMonth() + 1;
     const curYear = now.getFullYear();
+    const collectorNotifSvc = require('../services/collectorNotifService');
+    collectorNotifSvc.ensureCollectorPromisesTable();
 
     let q = `
-      SELECT c.id, c.name, c.phone, c.address, c.status, c.area, c.isolate_day, c.billing_day, c.pppoe_username,
+      SELECT c.id, c.name, c.phone, c.address, c.status, c.area, c.isolate_day,
+             COALESCE(cp.promised_day, c.billing_day, c.isolate_day) as billing_day, c.pppoe_username,
              p.name as package_name, p.price as package_price,
              i.id as invoice_id, i.amount as invoice_amount, i.status as invoice_status,
              i.period_month, i.period_year
       FROM customers c
       LEFT JOIN packages p ON p.id = c.package_id
       LEFT JOIN invoices i ON i.customer_id = c.id AND i.period_month = ? AND i.period_year = ?
+      ${collectorNotifSvc.getPromiseJoinSql('cp')}
       WHERE 1=1
     `;
-    const params = [curMonth, curYear];
+    const params = [curMonth, curYear, curMonth, curYear];
 
     if (filterStatus === 'unpaid') {
       q += ` AND (i.status = 'unpaid' OR i.status IS NULL)`;
     } else if (filterStatus === 'today') {
-      q += ` AND COALESCE(c.billing_day, c.isolate_day) = ? AND (i.status = 'unpaid' OR i.status IS NULL)`;
+      q += ` AND COALESCE(cp.promised_day, c.billing_day, c.isolate_day) = ? AND (i.status = 'unpaid' OR i.status IS NULL)`;
       params.push(todayDay);
     } else if (filterStatus === 'isolir') {
       q += ` AND (c.status = 'suspended' OR c.status = 'isolated')`;
@@ -798,12 +802,13 @@ router.get('/app/collector/dashboard', requireCollectorApiAuth, (req, res) => {
       SELECT 
         SUM(CASE WHEN (i.status = 'unpaid' OR i.status IS NULL) THEN 1 ELSE 0 END) as unpaid_count,
         SUM(CASE WHEN (i.status = 'unpaid' OR i.status IS NULL) THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as unpaid_total,
-        SUM(CASE WHEN (i.status = 'unpaid' OR i.status IS NULL) AND COALESCE(c.billing_day, c.isolate_day) = ? THEN 1 ELSE 0 END) as today_count,
+        SUM(CASE WHEN (i.status = 'unpaid' OR i.status IS NULL) AND COALESCE(cp.promised_day, c.billing_day, c.isolate_day) = ? THEN 1 ELSE 0 END) as today_count,
         SUM(CASE WHEN c.status = 'suspended' THEN 1 ELSE 0 END) as isolir_count
       FROM customers c
       LEFT JOIN packages p ON p.id = c.package_id
       LEFT JOIN invoices i ON i.customer_id = c.id AND i.period_month = ? AND i.period_year = ?
-    `).get(todayDay, curMonth, curYear) || {};
+      ${collectorNotifSvc.getPromiseJoinSql('cp')}
+    `).get(todayDay, curMonth, curYear, curMonth, curYear) || {};
 
     res.json({
       success: true,

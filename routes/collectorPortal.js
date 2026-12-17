@@ -228,6 +228,7 @@ router.get('/', requireCollectorSession, (req, res) => {
   }
   
   const periodYm = `${year}-${String(month).padStart(2, '0')}`;
+  collectorNotifSvc.ensureCollectorPromisesTable();
 
   let q = `
     SELECT c.id as customer_id,
@@ -242,7 +243,9 @@ router.get('/', requireCollectorSession, (req, res) => {
            c.status as customer_status,
            c.install_date,
            c.isolate_day,
-           c.billing_day,
+           c.billing_day as regular_billing_day,
+           cp.promised_day as promised_day,
+           COALESCE(cp.promised_day, c.billing_day, c.isolate_day) as billing_day,
            c.lat, c.lng,
            c.collector_id,
            p.name as package_name,
@@ -260,12 +263,13 @@ router.get('/', requireCollectorSession, (req, res) => {
     LEFT JOIN packages p ON c.package_id = p.id
     LEFT JOIN routers r ON c.router_id = r.id
     LEFT JOIN invoices i ON i.customer_id = c.id AND i.period_month = ? AND i.period_year = ?
+    ${collectorNotifSvc.getPromiseJoinSql('cp')}
     WHERE ${collectorWhere}
   `;
-  const params = [periodYm, month, year, ...collectorParams];
+  const params = [periodYm, month, year, month, year, ...collectorParams];
 
   if (scope === 'today') {
-    q += ' AND COALESCE(c.billing_day, c.isolate_day) = ?';
+    q += ' AND COALESCE(cp.promised_day, c.billing_day, c.isolate_day) = ?';
     params.push(todayDay);
   } else if (scope === 'isolir') {
     q += " AND c.status = 'suspended'";
@@ -314,15 +318,16 @@ router.get('/', requireCollectorSession, (req, res) => {
       SUM(CASE WHEN i.status='paid' THEN 1 ELSE 0 END) as paid_count,
       SUM(CASE WHEN i.status='paid' THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as paid_total,
       SUM(CASE WHEN (i.id IS NULL AND c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?) THEN 1 ELSE 0 END) as new_install_count,
-      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) AND COALESCE(c.billing_day, c.isolate_day)=? THEN 1 ELSE 0 END) as today_count,
-      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) AND COALESCE(c.billing_day, c.isolate_day)=? THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as today_total,
+      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) AND COALESCE(cp.promised_day, c.billing_day, c.isolate_day)=? THEN 1 ELSE 0 END) as today_count,
+      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) AND COALESCE(cp.promised_day, c.billing_day, c.isolate_day)=? THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as today_total,
       SUM(CASE WHEN c.status='suspended' THEN 1 ELSE 0 END) as isolir_count,
       SUM(CASE WHEN c.status='suspended' THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as isolir_total
     FROM customers c
     LEFT JOIN packages p ON c.package_id = p.id
     LEFT JOIN invoices i ON i.customer_id = c.id AND i.period_month=? AND i.period_year=?
+    ${collectorNotifSvc.getPromiseJoinSql('cp')}
     WHERE ${collectorWhere}
-  `).get(periodYm, periodYm, periodYm, periodYm, todayDay, periodYm, todayDay, month, year, ...collectorParams) || {};
+  `).get(periodYm, periodYm, periodYm, periodYm, todayDay, periodYm, todayDay, month, year, month, year, ...collectorParams) || {};
 
   const summaryMulti = db.prepare(`
     SELECT
@@ -405,16 +410,18 @@ router.get('/', requireCollectorSession, (req, res) => {
   }
 
   // Get all customers with valid coordinates for the interactive field routing map
-    // Load latest promise for each customer
+  // Load latest promise for each customer in selected month/year
   let latestPromises = new Map();
   try {
     const pRows = db.prepare(`
       SELECT customer_id, promised_day, note, created_at
       FROM collector_promises
       WHERE id IN (
-        SELECT MAX(id) FROM collector_promises GROUP BY customer_id
+        SELECT MAX(id) FROM collector_promises
+        WHERE period_month = ? AND period_year = ?
+        GROUP BY customer_id
       )
-    `).all();
+    `).all(month, year);
     pRows.forEach(p => {
       latestPromises.set(p.customer_id, p);
     });
@@ -431,7 +438,7 @@ router.get('/', requireCollectorSession, (req, res) => {
              c.pppoe_username,
              c.status as customer_status,
              c.isolate_day,
-             c.billing_day,
+             COALESCE(cp.promised_day, c.billing_day, c.isolate_day) as billing_day,
              COALESCE(NULLIF(TRIM(c.lat), ''), NULLIF(TRIM(odp.lat), '')) as lat,
              COALESCE(NULLIF(TRIM(c.lng), ''), NULLIF(TRIM(odp.lng), '')) as lng,
              p.name as package_name,
@@ -446,13 +453,14 @@ router.get('/', requireCollectorSession, (req, res) => {
       LEFT JOIN packages p ON c.package_id = p.id
       LEFT JOIN odps odp ON c.odp_id = odp.id
       LEFT JOIN invoices i ON i.customer_id = c.id AND i.period_month = ? AND i.period_year = ?
+      ${collectorNotifSvc.getPromiseJoinSql('cp')}
       WHERE ${collectorWhere}
         AND (
           (c.lat IS NOT NULL AND length(trim(c.lat)) > 0)
           OR (odp.lat IS NOT NULL AND length(trim(odp.lat)) > 0)
         )
       ORDER BY c.name ASC
-    `).all(periodYm, month, year, ...collectorParams);
+    `).all(periodYm, month, year, month, year, ...collectorParams);
   } catch (errMap) {
     logger.warn('Failed to load map targets: ' + errMap.message);
   }
@@ -508,13 +516,16 @@ router.post('/settle-cash', requireCollectorSession, express.urlencoded({ extend
   res.redirect('/collector#screenTabSetoran');
 });
 
-// Submit Janji Bayar / Reschedule Kunjungan Kolektor
+// Submit Janji Bayar / Reschedule Kunjungan Kolektor (HANYA SEMENTARA untuk bulan berjalan/terpilih)
 router.post('/promise', requireCollectorSession, express.urlencoded({ extended: true }), (req, res) => {
   try {
     const customerId = Number(req.body.customer_id || 0);
     const promisedDay = Number(req.body.promised_day || 0);
     const note = String(req.body.note || '').trim();
     const collectorId = Number(req.session.collectorId || 0);
+    const nowParts = collectorNotifSvc.getJakartaNowParts();
+    const periodMonth = Math.max(1, Math.min(12, parseInt(req.body.period_month || nowParts.month, 10) || nowParts.month));
+    const periodYear = Math.max(2020, Math.min(2100, parseInt(req.body.period_year || nowParts.year, 10) || nowParts.year));
 
     if (!customerId || customerId <= 0) throw new Error('ID Pelanggan tidak valid');
     if (!promisedDay || promisedDay < 1 || promisedDay > 31) throw new Error('Tanggal janji bayar harus antara 1 s/d 31');
@@ -524,34 +535,17 @@ router.post('/promise', requireCollectorSession, express.urlencoded({ extended: 
 
     const origDay = cust.billing_day || cust.isolate_day || null;
 
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS collector_promises (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        customer_id INTEGER NOT NULL,
-        collector_id INTEGER NOT NULL,
-        original_day INTEGER,
-        promised_day INTEGER NOT NULL,
-        note TEXT,
-        created_at DATETIME DEFAULT (DATETIME('now', 'localtime'))
-      )
-    `);
+    collectorNotifSvc.ensureCollectorPromisesTable();
 
     db.prepare(`
-      INSERT INTO collector_promises (customer_id, collector_id, original_day, promised_day, note)
-      VALUES (?, ?, ?, ?, ?)
-    `).run(customerId, collectorId, origDay, promisedDay, note);
+      INSERT INTO collector_promises (customer_id, collector_id, original_day, promised_day, period_month, period_year, note)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(customerId, collectorId, origDay, promisedDay, periodMonth, periodYear, note);
 
-    // Update billing_day pelanggan agar jadwal kunjungan berpindah ke tanggal baru
-    db.prepare(`
-      UPDATE customers
-      SET billing_day = ?
-      WHERE id = ?
-    `).run(promisedDay, customerId);
-
-    // Catat ke catatan pelanggan secara ringkas untuk riwayat admin
+    // Catat ke catatan pelanggan secara ringkas untuk riwayat admin (tanpa mengubah billing_day permanen)
     if (note) {
       const nowStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
-      const appendNote = `[Janji Bayar: Tgl ${promisedDay} (${nowStr}) - ${note}]`;
+      const appendNote = `[Janji Bayar ${periodMonth}/${periodYear}: Tgl ${promisedDay} (${nowStr}) - ${note}]`;
       db.prepare(`
         UPDATE customers
         SET notes = CASE WHEN notes IS NULL OR notes = '' THEN ? ELSE notes || ' ' || ? END
@@ -561,7 +555,7 @@ router.post('/promise', requireCollectorSession, express.urlencoded({ extended: 
 
     req.session._msg = {
       type: 'success',
-      text: `Jadwal penagihan ${cust.name} berhasil diatur ke tanggal ${promisedDay}.${note ? ' (' + note + ')' : ''}`
+      text: `Janji bayar ${cust.name} bulan ${periodMonth}/${periodYear} digeser sementara ke tanggal ${promisedDay} (bulan depan kembali ke jadwal rutin).${note ? ' (' + note + ')' : ''}`
     };
   } catch (err) {
     req.session._msg = { type: 'error', text: 'Gagal mengatur janji bayar: ' + err.message };

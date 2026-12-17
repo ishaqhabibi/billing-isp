@@ -22,12 +22,24 @@
       .card-hd .btn { flex: 1 1 auto; justify-content: center; }
       .srow { flex-direction: column !important; gap: 10px !important; }
       .sinput, .srow select { width: 100% !important; max-width: 100% !important; }
-      .mo .mb { width: 95vw !important; max-width: 95vw !important; margin: 10px auto !important; padding: 14px !important; border-radius: 14px !important; }
-      .mo .mbody { max-height: 72vh !important; padding-right: 4px !important; }
+      .mo .mb:not(.cust-stepper-modal):not(.cust-detail-modal) { width: 95vw !important; max-width: 95vw !important; margin: 10px auto !important; padding: 0 !important; border-radius: 16px !important; overflow: hidden !important; }
+      .mo .mb:not(.cust-stepper-modal):not(.cust-detail-modal) .mbody { max-height: 72vh !important; overflow-y: auto !important; }
+      .cust-stepper-modal, .cust-detail-modal {
+        width: 100vw !important;
+        max-width: 100vw !important;
+        height: 92dvh !important;
+        max-height: 92dvh !important;
+        margin: 0 !important;
+        border-radius: 18px 18px 0 0 !important;
+      }
+      .cust-stepper-header { padding: 12px 16px !important; }
+      .cust-stepper-body { padding: 14px 16px !important; }
+      .modal-stepper-footer { padding: 10px 16px !important; }
+      .modal-stepper-footer .btn { flex: 0 1 auto !important; padding: 8px 12px !important; font-size: 12px !important; }
       .form-row { flex-direction: column !important; gap: 8px !important; }
       .form-row > .fg { width: 100% !important; max-width: 100% !important; margin-bottom: 6px !important; }
-      .mf { flex-wrap: wrap !important; gap: 8px !important; }
-      .mf button, .mf a { flex: 1 1 100% !important; text-align: center !important; justify-content: center !important; }
+      .mf:not(.modal-stepper-footer) { flex-wrap: wrap !important; gap: 8px !important; }
+      .mf:not(.modal-stepper-footer) button, .mf:not(.modal-stepper-footer) a { flex: 1 1 auto !important; text-align: center !important; justify-content: center !important; }
     }
 
     /* Customer Detail Modal Professional Styling */
@@ -1377,15 +1389,36 @@
         justify-content: center;
       }
 
-      @media (max-width: 992px) {
-        .cust-search-form { flex-direction: column; align-items: stretch; }
-        .cust-search-input-wrap { max-width: 100%; }
-        .cust-select-group { justify-content: stretch; }
-        .cust-select-wrap, .cust-filter-select { width: 100%; }
-        .cust-card-header { flex-direction: column; align-items: stretch; }
-        .cust-header-actions { justify-content: stretch; }
-        .cust-header-actions .btn, .cust-header-actions .action-dropdown { flex: 1 1 auto; }
+      .cust-mobile-filter-toggle {
+        display: none;
+        height: 38px;
+        padding: 0 12px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 700;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
+      .cust-search-top-row {
+        display: contents;
+      }
+      .cust-filter-active-badge {
+        background: var(--primary);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 800;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 99px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Responsive overrides are placed at the end of this <style> block for clean cascade */
 
       /* ==========================================================================
          MODERN VIEW SWITCHER & NOC DASHBOARD STYLES (ANTI-AI SLOP / NOC STANDARD)
@@ -1634,6 +1667,161 @@
         .cust-dash-grid-3, .cust-dash-grid-2 {
           grid-template-columns: 1fr;
         }
+        .cust-search-form { flex-direction: column; align-items: stretch; gap: 10px; }
+        .cust-search-top-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+        .cust-search-input-wrap { flex: 1 1 auto; max-width: 100%; }
+        .cust-kbd-hint { display: none !important; }
+        .cust-mobile-filter-toggle { display: inline-flex; }
+        .cust-select-group {
+          display: none;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+          width: 100%;
+          padding-top: 4px;
+        }
+        .cust-select-group.mobile-open {
+          display: grid;
+        }
+        .cust-select-wrap, .cust-filter-select { width: 100%; min-width: 0; }
+        .cust-reset-btn { grid-column: 1 / -1; justify-content: center; }
+        .cust-card-header { flex-direction: column; align-items: stretch; padding: 14px 16px; gap: 10px; }
+        .cust-header-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .cust-header-actions .cust-action-btn-primary { grid-column: 1 / -1; justify-content: center; height: 38px; font-size: 13px; }
+        .cust-header-actions .cust-action-btn, .cust-header-actions .action-dropdown, .cust-header-actions .action-dropdown > .btn { width: 100%; justify-content: center; height: 36px; }
+      }
+
+      @media (max-width: 768px) {
+        .cust-view-switcher-bar { padding: 6px 8px; gap: 8px; margin-bottom: 10px; }
+        .cust-view-nav { flex: 1 1 auto; width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+        .cust-view-tab-btn { justify-content: center; padding: 8px 8px; font-size: 12px; gap: 5px; }
+        .cust-view-pulse-badge { display: none !important; }
+        .cust-view-meta { display: none !important; }
+        .cust-noc-strip { scrollbar-width: none; -ms-overflow-style: none; margin-bottom: 10px; padding-bottom: 2px; }
+        .cust-noc-strip::-webkit-scrollbar { display: none; }
+        .cust-noc-chip { padding: 6px 10px; font-size: 11.5px; border-radius: 99px; }
+        .cust-filter-toolbar { padding: 10px 12px; }
+        .cust-main-card { border-radius: 12px; overflow: hidden; }
+        .tbl-wrap { overflow-x: visible !important; min-height: auto !important; background: var(--bg); padding: 10px 10px 14px; }
+        .cust-table { display: block; width: 100%; }
+        .cust-table thead { display: none; }
+        .cust-table tbody { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+        .cust-table tr#custRealtimeEmptyRow, .cust-table tr:not(.cust-row) { display: block; width: 100%; }
+        .cust-table tr:not(.cust-row) td { display: block; width: 100%; border: none; }
+        .cust-table tr.cust-row {
+          display: grid;
+          grid-template-columns: 24px 1fr;
+          gap: 6px 10px;
+          background: var(--bg2);
+          border: 1px solid var(--border);
+          border-radius: 14px;
+          padding: 12px 13px;
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+          width: 100%;
+          box-sizing: border-box;
+        }
+        .cust-table tr.cust-row td {
+          display: block;
+          padding: 0 !important;
+          border: none !important;
+          background: transparent !important;
+          width: 100%;
+          min-width: 0;
+          text-align: left !important;
+          white-space: normal !important;
+        }
+        .cust-table tr.cust-row:hover td {
+          background: transparent !important;
+        }
+        /* 1: Checkbox + nomor */
+        .cust-table tr.cust-row td:nth-child(1) { grid-column: 1; grid-row: 1; padding-top: 2px !important; }
+        /* 2: Nama, kode, WA, alamat */
+        .cust-table tr.cust-row td:nth-child(2) { grid-column: 2; grid-row: 1; }
+        /* 6: Status & Tagihan badge strip */
+        .cust-table tr.cust-row td:nth-child(6) {
+          grid-column: 1 / -1;
+          grid-row: 2;
+          padding-top: 8px !important;
+          margin-top: 2px;
+          border-top: 1px dashed var(--border) !important;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        .cust-table tr.cust-row td:nth-child(6) .cust-cell-meta { margin-top: 0 !important; }
+        /* 3: Paket & Harga */
+        .cust-table tr.cust-row td:nth-child(3),
+        .cust-table tr.cust-row:hover td:nth-child(3) {
+          grid-column: 1 / -1;
+          grid-row: 3;
+          padding: 7px 10px !important;
+          background: var(--bg3) !important;
+          border-radius: 9px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 4px 10px;
+        }
+        .cust-table tr.cust-row td:nth-child(3) .cust-cell-sub { margin-top: 0; }
+        /* 4: Jaringan PPPoE / ODP / SN */
+        .cust-table tr.cust-row td:nth-child(4) {
+          grid-column: 1 / -1;
+          grid-row: 4;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 4px 10px;
+          padding-top: 2px !important;
+        }
+        .cust-table tr.cust-row td:nth-child(4) .cust-cell-sub,
+        .cust-table tr.cust-row td:nth-child(4) .cust-cell-meta { margin-top: 0; }
+        /* 5: Koneksi Realtime (Online/Offline + Uptime + Traffic) */
+        .cust-table tr.cust-row td:nth-child(5),
+        .cust-table tr.cust-row:hover td:nth-child(5) {
+          grid-column: 1 / -1;
+          grid-row: 5;
+          padding: 6px 10px !important;
+          background: rgba(148, 163, 184, 0.1) !important;
+          border-radius: 9px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        .cust-table tr.cust-row td:nth-child(5) .cust-cell-sub,
+        .cust-table tr.cust-row td:nth-child(5) .cust-traffic-inline { margin-top: 0; }
+        /* 7: Tombol Aksi Full-Width */
+        .cust-table tr.cust-row td:nth-child(7) {
+          grid-column: 1 / -1;
+          grid-row: 6;
+          padding-top: 9px !important;
+          margin-top: 2px;
+          border-top: 1px solid var(--border) !important;
+        }
+        .cust-action-group {
+          display: flex !important;
+          width: 100%;
+          gap: 8px;
+          justify-content: stretch;
+        }
+        .cust-action-group .cust-tbl-action-btn {
+          flex: 1 1 auto;
+          justify-content: center;
+          height: 35px;
+          font-size: 12px;
+          border-radius: 8px;
+        }
+        .cust-action-group .action-dropdown-btn {
+          width: 36px;
+          height: 35px;
+          border-radius: 8px;
+        }
+        .bulk-action-bar { padding: 10px 12px; }
+        .bulk-action-bar .btn { flex: 1 1 auto; justify-content: center; }
       }
     </style>
 
@@ -2029,6 +2217,9 @@
         <button type="button" class="cust-noc-chip" data-filter-type="status" data-filter-val="suspended" onclick="setRealtimeStatusFilter('suspended')">
           <i class="bi bi-pause-circle-fill text-warning"></i> Isolir <span class="chip-count" style="color:var(--warning);"><%= stats.suspended %></span>
         </button>
+        <button type="button" class="cust-noc-chip" data-filter-type="status" data-filter-val="frozen" onclick="setRealtimeStatusFilter('frozen')">
+          <i class="bi bi-snow" style="color:#0284c7;"></i> Freeze <span class="chip-count" style="color:#0284c7;"><%= stats.frozen || 0 %></span>
+        </button>
         <button type="button" class="cust-noc-chip" data-filter-type="status" data-filter-val="inactive" onclick="setRealtimeStatusFilter('inactive')">
           <i class="bi bi-person-x-fill text-muted"></i> Nonaktif <span class="chip-count"><%= stats.inactive %></span>
         </button>
@@ -2145,16 +2336,23 @@
         <!-- Integrated Realtime Filter Toolbar -->
         <div class="cust-filter-toolbar">
           <div class="cust-search-form">
-            <div class="cust-search-input-wrap">
-              <i class="bi bi-search cust-search-icon"></i>
-              <input id="custRealtimeSearch" class="fc cust-search-input" placeholder="Cari nama, user PPPoE, HP, IP, ODP, SN ONU... (Tekan '/' untuk cari)" autocomplete="off">
-              <button type="button" id="custSearchClearBtn" class="cust-search-clear" onclick="clearRealtimeSearch()" title="Hapus pencarian" style="display:none;background:none;border:none;cursor:pointer;">
-                <i class="bi bi-x-circle-fill"></i>
+            <div class="cust-search-top-row">
+              <div class="cust-search-input-wrap">
+                <i class="bi bi-search cust-search-icon"></i>
+                <input id="custRealtimeSearch" class="fc cust-search-input" placeholder="Cari nama, user PPPoE, HP, ODP, SN..." autocomplete="off">
+                <button type="button" id="custSearchClearBtn" class="cust-search-clear" onclick="clearRealtimeSearch()" title="Hapus pencarian" style="display:none;background:none;border:none;cursor:pointer;">
+                  <i class="bi bi-x-circle-fill"></i>
+                </button>
+                <div class="cust-kbd-hint"><kbd>/</kbd></div>
+              </div>
+              <button type="button" id="mobileFilterToggleBtn" class="btn btn-g cust-mobile-filter-toggle" onclick="toggleMobileCustomerFilters()">
+                <i class="bi bi-sliders"></i>
+                <span>Filter</span>
+                <span id="mobileFilterActiveBadge" class="cust-filter-active-badge" style="display:none;">0</span>
               </button>
-              <div class="cust-kbd-hint"><kbd>/</kbd></div>
             </div>
 
-            <div class="cust-select-group">
+            <div class="cust-select-group" id="custFilterSelectGroup">
               <div class="cust-select-wrap">
                 <i class="bi bi-funnel cust-select-icon"></i>
                 <select id="filterStatusSelect" class="fs cust-filter-select" onchange="onStatusSelectChange(this.value)">
@@ -6310,11 +6508,22 @@ function applyRealtimeFilters() {
     clearBtn.style.display = realtimeSearchQuery ? 'inline-flex' : 'none';
   }
 
-  // Reset all button toggle
+  // Reset all button toggle & mobile filter badge count
   const hasActiveFilters = Boolean(realtimeSearchQuery || realtimeStatusFilter || realtimeConnFilter || realtimeAreaFilter || (realtimeRouterFilter && realtimeRouterFilter !== 'all') || realtimeAuthFilter);
   const resetBtn = document.getElementById('custResetFiltersBtn');
   if (resetBtn) {
     resetBtn.style.display = hasActiveFilters ? 'inline-flex' : 'none';
+  }
+  const activeDropdownCount =
+    (realtimeStatusFilter ? 1 : 0) +
+    (realtimeConnFilter ? 1 : 0) +
+    (realtimeAreaFilter ? 1 : 0) +
+    ((realtimeRouterFilter && realtimeRouterFilter !== 'all') ? 1 : 0) +
+    (realtimeAuthFilter ? 1 : 0);
+  const mobileBadge = document.getElementById('mobileFilterActiveBadge');
+  if (mobileBadge) {
+    mobileBadge.textContent = String(activeDropdownCount);
+    mobileBadge.style.display = activeDropdownCount > 0 ? 'inline-flex' : 'none';
   }
 
   // Dynamic Empty Row
@@ -6340,6 +6549,14 @@ function updateNocStripActiveStates() {
       chip.classList.toggle('active', realtimeAuthFilter === fVal);
     }
   });
+}
+
+function toggleMobileCustomerFilters() {
+  const grp = document.getElementById('custFilterSelectGroup');
+  const btn = document.getElementById('mobileFilterToggleBtn');
+  if (!grp) return;
+  const open = grp.classList.toggle('mobile-open');
+  if (btn) btn.classList.toggle('active', open);
 }
 
 function setRealtimeStatusFilter(val) {
