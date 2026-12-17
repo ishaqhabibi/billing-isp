@@ -120,25 +120,30 @@ function buildCollectorWhereClause(collectorId, collectorArea) {
   };
 }
 
+function getDeferredOrNewInstallSql(alias = 'c') {
+  return `(CASE WHEN ${alias}.billing_start_month IS NOT NULL AND length(trim(${alias}.billing_start_month)) >= 7 THEN substr(trim(${alias}.billing_start_month), 1, 7) > ? ELSE (${alias}.install_date IS NOT NULL AND length(trim(${alias}.install_date)) >= 7 AND strftime('%Y-%m', ${alias}.install_date) >= ?) END)`;
+}
+
 function getCollectorDailyStats(collector, nowParts = getJakartaNowParts()) {
   ensureCollectorPromisesTable();
   const { year, month, day } = nowParts;
   const periodYm = `${year}-${String(month).padStart(2, '0')}`;
   const periodYmNum = year * 100 + month;
   const { where, params } = buildCollectorWhereClause(Number(collector.id), collector.area);
+  const deferredSql = getDeferredOrNewInstallSql('c');
 
   const periodRow = db.prepare(`
     SELECT
-      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) AND COALESCE(cp.promised_day, c.billing_day, c.isolate_day)=? THEN 1 ELSE 0 END) as today_count,
-      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) AND COALESCE(cp.promised_day, c.billing_day, c.isolate_day)=? THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as today_total,
-      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) THEN 1 ELSE 0 END) as unpaid_count,
-      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT (c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?))) THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as unpaid_total
+      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT ${deferredSql})) AND COALESCE(cp.promised_day, c.billing_day, c.isolate_day)=? THEN 1 ELSE 0 END) as today_count,
+      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT ${deferredSql})) AND COALESCE(cp.promised_day, c.billing_day, c.isolate_day)=? THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as today_total,
+      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT ${deferredSql})) THEN 1 ELSE 0 END) as unpaid_count,
+      SUM(CASE WHEN (i.status='unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted') AND NOT ${deferredSql})) THEN COALESCE(i.amount, p.price, 0) ELSE 0 END) as unpaid_total
     FROM customers c
     LEFT JOIN packages p ON c.package_id = p.id
     LEFT JOIN invoices i ON i.customer_id = c.id AND i.period_month = ? AND i.period_year = ?
     ${getPromiseJoinSql('cp')}
     WHERE ${where}
-  `).get(periodYm, day, periodYm, day, periodYm, periodYm, month, year, month, year, ...params) || {};
+  `).get(periodYm, periodYm, day, periodYm, periodYm, day, periodYm, periodYm, periodYm, periodYm, month, year, month, year, ...params) || {};
 
   // Hitung pelanggan menunggak (invoice bulan sebelumnya belum lunas ATAU memiliki >1 invoice unpaid / dobel tagihan)
   const arrearsRows = db.prepare(`
@@ -322,6 +327,7 @@ function getCollectorBillingCalendar(collector, options = {}) {
     areaParams.push(areaFilter);
   }
 
+  const deferredSql = getDeferredOrNewInstallSql('c');
   const rows = db.prepare(`
     SELECT c.id as customer_id,
            c.name as customer_name,
@@ -331,6 +337,7 @@ function getCollectorBillingCalendar(collector, options = {}) {
            c.pppoe_username,
            c.status as customer_status,
            c.install_date,
+           c.billing_start_month,
            c.billing_day,
            c.isolate_day,
            p.name as package_name,
@@ -338,13 +345,13 @@ function getCollectorBillingCalendar(collector, options = {}) {
            i.id as invoice_id,
            i.status as invoice_status,
            COALESCE(i.amount, p.price, 0) as amount,
-           (i.id IS NULL AND c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?) as is_new_install
+           (i.id IS NULL AND ${deferredSql}) as is_new_install
     FROM customers c
     LEFT JOIN packages p ON c.package_id = p.id
     LEFT JOIN invoices i ON i.customer_id = c.id AND i.period_month = ? AND i.period_year = ?
     WHERE ${where}${areaClause}
     ORDER BY COALESCE(c.billing_day, c.isolate_day, 1) ASC, c.name ASC
-  `).all(periodYm, month, year, ...params, ...areaParams);
+  `).all(periodYm, periodYm, month, year, ...params, ...areaParams);
 
   const unpaidAllMap = new Map();
   try {
@@ -504,6 +511,7 @@ function getCollectorBillingCalendar(collector, options = {}) {
 module.exports = {
   DEFAULT_COLLECTOR_NOTIF_TEMPLATE,
   ensureCollectorPromisesTable,
+  getDeferredOrNewInstallSql,
   getPromiseJoinSql,
   getJakartaNowParts,
   buildCollectorWhereClause,

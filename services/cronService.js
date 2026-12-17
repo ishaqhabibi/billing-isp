@@ -109,6 +109,9 @@ function startCronJobs() {
         // Pelanggan dengan paket bonus royalti / gratis (harga Rp 0) dibebaskan dari isolir otomatis
         if (c.package_price !== null && Number(c.package_price) <= 0) continue;
 
+        // Pelanggan yang periode mulai ditagihnya (billing_start_month) masih di masa depan bebas dari isolir otomatis
+        if (billingSvc.isBillingDeferredForPeriod(c.billing_start_month, curMonth, curYear)) continue;
+
         const isPrepaid = c.package_billing_type === 'prepaid';
 
         if (isPrepaid) {

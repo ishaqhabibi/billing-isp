@@ -21,6 +21,22 @@ function parseInstallYMD(installDate) {
   return { y, m: mo, d };
 }
 
+function normalizeBillingStartMonth(val) {
+  if (!val) return null;
+  const m = /^(\d{4})-(\d{2})/.exec(String(val).trim());
+  if (!m) return null;
+  const mo = parseInt(m[2], 10);
+  if (mo < 1 || mo > 12) return null;
+  return `${m[1]}-${m[2]}`;
+}
+
+function isBillingDeferredForPeriod(billingStartMonth, periodMonth, periodYear) {
+  const startYm = normalizeBillingStartMonth(billingStartMonth);
+  if (!startYm) return false;
+  const targetYm = `${Number(periodYear)}-${String(Number(periodMonth)).padStart(2, '0')}`;
+  return targetYm < startYm;
+}
+
 function countInvoicesForCustomer(customerId) {
   const r = db.prepare('SELECT COUNT(*) as c FROM invoices WHERE customer_id=?').get(customerId);
   return r ? Number(r.c) || 0 : 0;
@@ -127,6 +143,7 @@ function generateMonthlyInvoices(month, year) {
   const run = db.transaction(() => {
     for (const c of customers) {
       if (existingIds.has(c.id)) continue;
+      if (isBillingDeferredForPeriod(c.billing_start_month, month, year)) continue;
       const pkg = db.prepare('SELECT * FROM packages WHERE id=?').get(c.package_id);
       if (!pkg) continue;
       const { amount, bumpPromo: bump, notesAuto, addonIdsToMark } = computeInvoiceAmountAndMeta(c, pkg, month, year);
@@ -804,6 +821,8 @@ function updatePaymentInfo(invoiceId, data) {
 }
 
 module.exports = {
+  normalizeBillingStartMonth,
+  isBillingDeferredForPeriod,
   getInvoicesByAny,
   getInvoicesByCustomerId,
   getUnpaidInvoicesByCustomerId,

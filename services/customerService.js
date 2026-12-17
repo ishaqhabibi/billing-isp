@@ -233,6 +233,15 @@ function formatBionPppoe(username) {
   return String(username).trim();
 }
 
+function normalizeBillingStartMonth(val) {
+  if (!val) return null;
+  const m = /^(\d{4})-(\d{2})/.exec(String(val).trim());
+  if (!m) return null;
+  const mo = parseInt(m[2], 10);
+  if (mo < 1 || mo > 12) return null;
+  return `${m[1]}-${m[2]}`;
+}
+
 function createCustomer(data) {
   let expiredAt = data.expired_at || null;
   if (!expiredAt && data.package_id) {
@@ -252,10 +261,11 @@ function createCustomer(data) {
     : ((data.isolate_day !== undefined && data.isolate_day !== '' && data.isolate_day !== null)
       ? Math.min(31, Math.max(1, parseInt(data.isolate_day, 10)))
       : null);
+  const billingStartMonth = normalizeBillingStartMonth(data.billing_start_month);
 
   return db.prepare(`
-    INSERT INTO customers (nik, name, phone, email, address, area, customer_code, package_id, router_id, olt_id, odc_id, odp_id, pon_port, odp_port, photo_house, photo_customer, photo_optical_power, initial_rx_power, lat, lng, genieacs_tag, pppoe_username, pppoe_password, pppoe_remote_address, isolir_profile, status, install_date, expired_at, notes, auto_isolate, isolate_day, billing_day, connection_type, static_ip, mac_address, hotspot_username, hotspot_password, hotspot_profile, collector_id, is_radius, ont_sn, genieacs_auto_push)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO customers (nik, name, phone, email, address, area, customer_code, package_id, router_id, olt_id, odc_id, odp_id, pon_port, odp_port, photo_house, photo_customer, photo_optical_power, initial_rx_power, lat, lng, genieacs_tag, pppoe_username, pppoe_password, pppoe_remote_address, isolir_profile, status, install_date, expired_at, notes, auto_isolate, isolate_day, billing_day, billing_start_month, connection_type, static_ip, mac_address, hotspot_username, hotspot_password, hotspot_profile, collector_id, is_radius, ont_sn, genieacs_auto_push)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     data.nik ? String(data.nik).trim() : '',
     data.name, data.phone || '', data.email || '', data.address || '',
@@ -285,6 +295,7 @@ function createCustomer(data) {
     data.auto_isolate !== undefined ? parseInt(data.auto_isolate) : 1,
     billingDay,
     billingDay,
+    billingStartMonth,
     data.connection_type || 'pppoe',
     data.static_ip || '',
     data.mac_address || '',
@@ -342,9 +353,12 @@ function updateCustomer(id, data) {
     : (data.isolate_day !== undefined
       ? (data.isolate_day !== '' && data.isolate_day !== null ? Math.min(31, Math.max(1, parseInt(data.isolate_day, 10))) : null)
       : (prev ? (prev.billing_day || prev.isolate_day || null) : null));
+  const billingStartMonth = data.billing_start_month !== undefined
+    ? normalizeBillingStartMonth(data.billing_start_month)
+    : (prev ? (prev.billing_start_month || null) : null);
 
   const result = db.prepare(`
-    UPDATE customers SET nik=?, name=?, phone=?, email=?, address=?, area=?, customer_code=?, package_id=?, router_id=?, olt_id=?, odc_id=?, odp_id=?, pon_port=?, odp_port=?, photo_house=?, photo_customer=?, photo_optical_power=?, initial_rx_power=?, lat=?, lng=?, genieacs_tag=?, pppoe_username=?, pppoe_password=?, pppoe_remote_address=?, isolir_profile=?, status=?, install_date=?, expired_at=?, notes=?, auto_isolate=?, isolate_day=?, billing_day=?, cable_path=?, connection_type=?, static_ip=?, mac_address=?, hotspot_username=?, hotspot_password=?, hotspot_profile=?, collector_id=?, is_radius=?, ont_sn=?
+    UPDATE customers SET nik=?, name=?, phone=?, email=?, address=?, area=?, customer_code=?, package_id=?, router_id=?, olt_id=?, odc_id=?, odp_id=?, pon_port=?, odp_port=?, photo_house=?, photo_customer=?, photo_optical_power=?, initial_rx_power=?, lat=?, lng=?, genieacs_tag=?, pppoe_username=?, pppoe_password=?, pppoe_remote_address=?, isolir_profile=?, status=?, install_date=?, expired_at=?, notes=?, auto_isolate=?, isolate_day=?, billing_day=?, billing_start_month=?, cable_path=?, connection_type=?, static_ip=?, mac_address=?, hotspot_username=?, hotspot_password=?, hotspot_profile=?, collector_id=?, is_radius=?, ont_sn=?
     WHERE id=?
   `).run(
     data.nik !== undefined ? (data.nik ? String(data.nik).trim() : '') : (prev ? (prev.nik || '') : ''),
@@ -375,6 +389,7 @@ function updateCustomer(id, data) {
     data.auto_isolate !== undefined ? parseInt(data.auto_isolate) : 1,
     billingDay,
     billingDay,
+    billingStartMonth,
     data.cable_path || null,
     data.connection_type || 'pppoe',
     data.static_ip || '',
