@@ -1792,13 +1792,13 @@
     }
 
     .m3-nav-pill-indicator {
-      width: 52px;
-      height: 30px;
+      width: 44px;
+      height: 28px;
       border-radius: 99px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 17px;
+      font-size: 16px;
       margin-bottom: 2px;
       transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
@@ -1809,14 +1809,209 @@
     }
 
     .m3-nav-label {
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 700;
-      letter-spacing: 0.2px;
+      letter-spacing: 0.1px;
     }
 
     .m3-nav-item.active .m3-nav-label {
       color: var(--m3-on-surface);
       font-weight: 800;
+    }
+
+    /* ─── 6B. KALENDER PENAGIHAN (MOBILE MATERIAL 3) ─── */
+    .cal-month-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .cal-month-nav-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: 1px solid var(--m3-outline-variant);
+      background: var(--m3-surface-container-high);
+      color: var(--m3-on-surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .cal-month-nav-btn:active { transform: scale(0.95); }
+    .cal-month-title-wrap {
+      flex: 1;
+      text-align: center;
+    }
+    .cal-month-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--m3-on-surface);
+    }
+    .cal-today-btn {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--m3-primary);
+      background: var(--m3-pill-active-bg);
+      color: var(--m3-primary);
+      cursor: pointer;
+    }
+    .cal-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .cal-kpi-pill {
+      background: var(--m3-surface-container-high);
+      border: 1px solid var(--m3-outline-variant);
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .cal-kpi-num {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .cal-kpi-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--m3-on-surface-variant);
+      margin-top: 2px;
+    }
+    .cal-grid-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+    .cal-weekday-hdr {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--m3-on-surface-variant);
+      padding: 4px 0;
+    }
+    .cal-grid-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+    .cal-cell {
+      min-height: 54px;
+      border-radius: 12px;
+      border: 1px solid var(--m3-outline-variant);
+      background: var(--m3-surface-container-high);
+      padding: 5px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      position: relative;
+      user-select: none;
+    }
+    .cal-cell.is-empty {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+    }
+    .cal-cell.is-today {
+      border-color: var(--m3-primary);
+      box-shadow: inset 0 0 0 1px var(--m3-primary);
+    }
+    .cal-cell.is-selected {
+      background: var(--m3-primary-container);
+      border-color: var(--m3-primary);
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.28);
+    }
+    .cal-cell-num {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--m3-on-surface);
+      line-height: 1;
+    }
+    .cal-cell.is-selected .cal-cell-num {
+      color: var(--m3-on-primary-container);
+    }
+    .cal-cell-badge {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 99px;
+      line-height: 1.1;
+      max-width: 100%;
+      white-space: nowrap;
+    }
+    .cal-badge-unpaid {
+      background: rgba(239, 68, 68, 0.18);
+      color: #ef4444;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .cal-badge-upcoming {
+      background: rgba(245, 158, 11, 0.18);
+      color: #d97706;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    .cal-badge-paid {
+      background: rgba(16, 185, 129, 0.18);
+      color: #10b981;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .cal-badge-pending {
+      background: rgba(139, 92, 246, 0.18);
+      color: #8b5cf6;
+      border: 1px solid rgba(139, 92, 246, 0.35);
+    }
+    .cal-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 10.5px;
+      color: var(--m3-on-surface-variant);
+      justify-content: center;
+    }
+    .cal-legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      margin-right: 4px;
+    }
+    .cal-filter-pills {
+      display: flex;
+      gap: 6px;
+      margin: 10px 0 12px;
+      flex-wrap: wrap;
+    }
+    .cal-filter-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 99px;
+      border: 1px solid var(--m3-outline-variant);
+      background: var(--m3-surface-container-high);
+      color: var(--m3-on-surface-variant);
+      cursor: pointer;
+    }
+    .cal-filter-pill.active {
+      background: var(--m3-pill-active-bg);
+      color: var(--m3-primary);
+      border-color: var(--m3-primary);
+    }
+    .cal-cust-item {
+      background: var(--m3-surface-container-high);
+      border: 1px solid var(--m3-outline-variant);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
     }
 
     /* ─── 7. LEAFLET MAP & NEAREST TARGET DRAWER ─── */
@@ -3702,6 +3897,84 @@
             </div>
           </div> <!-- End Screen Tab 3 -->
 
+          <!-- ══════════════════════════════════════════════════════════════
+         SCREEN TAB 4: KALENDER PENAGIHAN BULANAN
+         ══════════════════════════════════════════════════════════════ -->
+          <div id="screenTabKalender" style="display: none;">
+            <div class="flutter-customer-card" style="margin-bottom: 12px;">
+              <div class="cal-month-bar">
+                <button type="button" class="cal-month-nav-btn" onclick="shiftCalendarMonth(-1)" title="Bulan Sebelumnya">
+                  <i class="bi bi-chevron-left"></i>
+                </button>
+                <div class="cal-month-title-wrap">
+                  <div class="cal-month-title" id="calMonthTitle">Memuat Kalender...</div>
+                </div>
+                <button type="button" class="cal-today-btn" onclick="jumpCalendarToday()">Hari Ini</button>
+                <button type="button" class="cal-month-nav-btn" onclick="shiftCalendarMonth(1)" title="Bulan Berikutnya">
+                  <i class="bi bi-chevron-right"></i>
+                </button>
+              </div>
+
+              <div class="cal-kpi-row">
+                <div class="cal-kpi-pill">
+                  <div class="cal-kpi-num" id="calKpiUnpaid" style="color:#ef4444;">0</div>
+                  <div class="cal-kpi-lbl">Belum Bayar</div>
+                </div>
+                <div class="cal-kpi-pill">
+                  <div class="cal-kpi-num" id="calKpiPaid" style="color:#10b981;">0</div>
+                  <div class="cal-kpi-lbl">Sudah Lunas</div>
+                </div>
+                <div class="cal-kpi-pill">
+                  <div class="cal-kpi-num" id="calKpiNominal" style="color:#38bdf8; font-size:13px;">Rp 0</div>
+                  <div class="cal-kpi-lbl">Sisa Tagihan</div>
+                </div>
+              </div>
+
+              <div class="cal-grid-weekdays">
+                <div class="cal-weekday-hdr">Sen</div>
+                <div class="cal-weekday-hdr">Sel</div>
+                <div class="cal-weekday-hdr">Rab</div>
+                <div class="cal-weekday-hdr">Kam</div>
+                <div class="cal-weekday-hdr">Jum</div>
+                <div class="cal-weekday-hdr">Sab</div>
+                <div class="cal-weekday-hdr" style="color:#ef4444;">Min</div>
+              </div>
+              <div class="cal-grid-days" id="calGridDays">
+                <div class="text-center py-4 text-muted" style="grid-column: 1 / -1; font-size: 12.5px;">Memuat jadwal...</div>
+              </div>
+
+              <div class="cal-legend">
+                <span><span class="cal-legend-dot" style="background:#ef4444;"></span>Ada Tagihan (Hari Ini / Lewat)</span>
+                <span><span class="cal-legend-dot" style="background:#d97706;"></span>Jadwal Mendatang</span>
+                <span><span class="cal-legend-dot" style="background:#10b981;"></span>Semua Lunas</span>
+              </div>
+            </div>
+
+            <!-- Panel Detail Pelanggan Pada Tanggal Terpilih -->
+            <div class="flutter-customer-card" id="calDayDetailPanel">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div>
+                  <div style="font-weight:800; font-size:15px;" id="calSelectedDayTitle">Pilih Tanggal</div>
+                  <div style="font-size:12px; color:var(--m3-on-surface-variant); margin-top:2px;" id="calSelectedDaySummary">
+                    Ketuk tanggal pada kalender untuk melihat daftar penagihan.
+                  </div>
+                </div>
+              </div>
+
+              <div class="cal-filter-pills" id="calDayFilterPills" style="display:none;">
+                <button type="button" class="cal-filter-pill active" data-cal-filter="unpaid" onclick="setCalDayFilter('unpaid')">Belum Bayar (<span id="calCntUnpaid">0</span>)</button>
+                <button type="button" class="cal-filter-pill" data-cal-filter="all" onclick="setCalDayFilter('all')">Semua (<span id="calCntAll">0</span>)</button>
+                <button type="button" class="cal-filter-pill" data-cal-filter="paid" onclick="setCalDayFilter('paid')">Lunas (<span id="calCntPaid">0</span>)</button>
+              </div>
+
+              <div id="calSelectedDayList">
+                <div class="text-center py-4 text-muted" style="font-size:12.5px;">
+                  Ketuk salah satu tanggal di kalender atas.
+                </div>
+              </div>
+            </div>
+          </div> <!-- End Screen Tab 4 -->
+
     </div> <!-- End .flutter-content-surface -->
 
     <!-- 6. SLIDE-UP BOTTOM SHEET (MODAL PEMBAYARAN TUNAI) -->
@@ -4190,7 +4463,17 @@
       <span class="m3-nav-label">Tagihan</span>
     </div>
 
-    <!-- Tab 2: Peta Rute Terdekat -->
+    <!-- Tab 2: Kalender Penagihan -->
+    <div class="m3-nav-item" id="bnavTabKalender" onclick="switchMainScreenTab('kalender')">
+      <div class="m3-nav-pill-wrap">
+        <div class="m3-nav-pill-indicator">
+          <i class="bi bi-calendar3"></i>
+        </div>
+      </div>
+      <span class="m3-nav-label">Kalender</span>
+    </div>
+
+    <!-- Tab 3: Peta Rute Terdekat -->
     <div class="m3-nav-item" id="bnavTabPeta" onclick="switchMainScreenTab('peta')">
       <div class="m3-nav-pill-wrap">
         <div class="m3-nav-pill-indicator">
@@ -4228,11 +4511,13 @@
       const sPenagihan = document.getElementById('screenTabPenagihan');
       const sSetoran = document.getElementById('screenTabSetoran');
       const sRiwayat = document.getElementById('screenTabRiwayat');
+      const sKalender = document.getElementById('screenTabKalender');
 
       const listView = document.getElementById('collectorListView');
       const mapView = document.getElementById('collectorMapView');
 
       const bPenagihan = document.getElementById('bnavTabPenagihan');
+      const bKalender = document.getElementById('bnavTabKalender');
       const bPeta = document.getElementById('bnavTabPeta');
       const bSetoran = document.getElementById('bnavTabSetoran');
       const bRiwayat = document.getElementById('bnavTabRiwayat');
@@ -4240,8 +4525,10 @@
       if (sPenagihan) sPenagihan.style.display = 'none';
       if (sSetoran) sSetoran.style.display = 'none';
       if (sRiwayat) sRiwayat.style.display = 'none';
+      if (sKalender) sKalender.style.display = 'none';
 
       if (bPenagihan) bPenagihan.classList.remove('active');
+      if (bKalender) bKalender.classList.remove('active');
       if (bPeta) bPeta.classList.remove('active');
       if (bSetoran) bSetoran.classList.remove('active');
       if (bRiwayat) bRiwayat.classList.remove('active');
@@ -4259,6 +4546,10 @@
         if (bPeta) bPeta.classList.add('active');
         initCollectorMap();
         setTimeout(() => { if (collectorMap) collectorMap.invalidateSize(); }, 200);
+      } else if (tabName === 'kalender') {
+        if (sKalender) sKalender.style.display = 'block';
+        if (bKalender) bKalender.classList.add('active');
+        if (typeof loadCollectorCalendar === 'function') loadCollectorCalendar();
       } else if (tabName === 'setoran') {
         if (sSetoran) sSetoran.style.display = 'block';
         if (bSetoran) bSetoran.classList.add('active');
@@ -4819,6 +5110,9 @@
       // 6. Sync Leaflet Map markers if initialized
       if (typeof recalculateNearestRoutes === 'function' && collectorMap) {
         recalculateNearestRoutes();
+      }
+      if (typeof refreshCalendarIfVisible === 'function') {
+        refreshCalendarIfVisible();
       }
 
       if (closeSheet) {
@@ -5488,6 +5782,286 @@
         closeSettingsModal();
       }
     });
+
+    // ══════════════════════════════════════════════════════════════
+    // KALENDER PENAGIHAN KOLEKTOR (INTERAKTIF PER TANGGAL)
+    // ══════════════════════════════════════════════════════════════
+    const CAL_MONTH_NAMES = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const calState = {
+      month: <%= Number(month) %>,
+      year: <%= Number(year) %>,
+      selectedDay: <%= Number(typeof todayDay !== 'undefined' ? todayDay : 1) %>,
+      filter: 'unpaid',
+      data: null,
+      loadedKey: ''
+    };
+
+    function escapeCalHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[ch]));
+    }
+    function escapeCalJs(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' ');
+    }
+
+    function refreshCalendarIfVisible() {
+      calState.loadedKey = '';
+      const tab = document.getElementById('screenTabKalender');
+      if (tab && tab.style.display !== 'none') {
+        loadCollectorCalendar(true);
+      }
+    }
+
+    function shiftCalendarMonth(delta) {
+      let m = calState.month + delta;
+      let y = calState.year;
+      if (m < 1) { m = 12; y--; }
+      else if (m > 12) { m = 1; y++; }
+      calState.month = m;
+      calState.year = y;
+      calState.selectedDay = 1;
+      loadCollectorCalendar(true);
+    }
+
+    function jumpCalendarToday() {
+      const now = new Date();
+      calState.month = (calState.data && calState.data.todayMonth) ? calState.data.todayMonth : (now.getMonth() + 1);
+      calState.year = (calState.data && calState.data.todayYear) ? calState.data.todayYear : now.getFullYear();
+      calState.selectedDay = (calState.data && calState.data.todayDay) ? calState.data.todayDay : now.getDate();
+      loadCollectorCalendar(true);
+    }
+
+    function setCalDayFilter(filterName) {
+      calState.filter = filterName;
+      document.querySelectorAll('.cal-filter-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-cal-filter') === filterName);
+      });
+      renderCalendarDayDetail();
+    }
+
+    function selectCalendarDay(day) {
+      calState.selectedDay = day;
+      renderCalendarGrid();
+      renderCalendarDayDetail();
+    }
+
+    async function loadCollectorCalendar(forceReload = false) {
+      const area = window.currentActiveArea || 'all';
+      const cacheKey = `${calState.year}-${calState.month}-${area}`;
+      if (!forceReload && calState.loadedKey === cacheKey && calState.data) {
+        renderCalendarGrid();
+        renderCalendarDayDetail();
+        return;
+      }
+
+      const titleEl = document.getElementById('calMonthTitle');
+      if (titleEl) titleEl.textContent = `${CAL_MONTH_NAMES[calState.month - 1] || calState.month} ${calState.year}`;
+
+      const gridEl = document.getElementById('calGridDays');
+      if (gridEl && !calState.data) {
+        gridEl.innerHTML = '<div class="text-center py-4 text-muted" style="grid-column:1 / -1;font-size:12.5px;">Memuat jadwal penagihan...</div>';
+      }
+
+      try {
+        const qs = new URLSearchParams({
+          month: String(calState.month),
+          year: String(calState.year),
+          area
+        });
+        const res = await fetch('/collector/api/calendar?' + qs.toString(), { credentials: 'same-origin' });
+        const json = await res.json();
+        if (!res.ok || !json.ok) throw new Error(json.message || 'Gagal memuat kalender');
+        calState.data = json;
+        calState.loadedKey = cacheKey;
+        if (calState.selectedDay > json.daysInMonth) calState.selectedDay = json.daysInMonth;
+        if (calState.selectedDay < 1) calState.selectedDay = 1;
+        renderCalendarGrid();
+        renderCalendarDayDetail();
+      } catch (err) {
+        if (gridEl) {
+          gridEl.innerHTML = `<div class="text-center py-4 text-danger" style="grid-column:1 / -1;font-size:12.5px;">Gagal memuat kalender: ${escapeCalHtml(err.message)}</div>`;
+        }
+      }
+    }
+
+    function renderCalendarGrid() {
+      const d = calState.data;
+      if (!d) return;
+
+      const titleEl = document.getElementById('calMonthTitle');
+      if (titleEl) titleEl.textContent = `${CAL_MONTH_NAMES[d.month - 1] || d.month} ${d.year}`;
+
+      const kpiUnpaid = document.getElementById('calKpiUnpaid');
+      const kpiPaid = document.getElementById('calKpiPaid');
+      const kpiNom = document.getElementById('calKpiNominal');
+      if (kpiUnpaid) kpiUnpaid.textContent = `${d.summary?.totalUnpaidCount || 0} org`;
+      if (kpiPaid) kpiPaid.textContent = `${d.summary?.totalPaidCount || 0} org`;
+      if (kpiNom) kpiNom.textContent = 'Rp ' + Number(d.summary?.totalUnpaidAmount || 0).toLocaleString('id-ID');
+
+      const gridEl = document.getElementById('calGridDays');
+      if (!gridEl) return;
+
+      let html = '';
+      for (let e = 0; e < (d.firstColIndex || 0); e++) {
+        html += '<div class="cal-cell is-empty"></div>';
+      }
+
+      const isCurrentMonth = (d.month === d.todayMonth && d.year === d.todayYear);
+      const isPastMonth = (d.year < d.todayYear) || (d.year === d.todayYear && d.month < d.todayMonth);
+
+      for (let day = 1; day <= d.daysInMonth; day++) {
+        const info = (d.days && d.days[day]) || { unpaidCount: 0, paidCount: 0, pendingCount: 0, totalCount: 0 };
+        const isToday = isCurrentMonth && day === d.todayDay;
+        const isSelected = day === calState.selectedDay;
+        const classes = ['cal-cell'];
+        if (isToday) classes.push('is-today');
+        if (isSelected) classes.push('is-selected');
+
+        let badgeHtml = '';
+        if (info.unpaidCount > 0) {
+          const isDueOrOverdue = isPastMonth || (isCurrentMonth && day <= d.todayDay);
+          const cls = isDueOrOverdue ? 'cal-badge-unpaid' : 'cal-badge-upcoming';
+          badgeHtml = `<span class="cal-cell-badge ${cls}">${info.unpaidCount}</span>`;
+        } else if (info.pendingCount > 0) {
+          badgeHtml = `<span class="cal-cell-badge cal-badge-pending">${info.pendingCount}</span>`;
+        } else if (info.paidCount > 0) {
+          badgeHtml = `<span class="cal-cell-badge cal-badge-paid"><i class="bi bi-check"></i>${info.paidCount}</span>`;
+        }
+
+        html += `<div class="${classes.join(' ')}" onclick="selectCalendarDay(${day})">
+          <span class="cal-cell-num">${day}</span>
+          ${badgeHtml}
+        </div>`;
+      }
+      gridEl.innerHTML = html;
+    }
+
+    function renderCalendarDayDetail() {
+      const d = calState.data;
+      if (!d) return;
+      const day = calState.selectedDay;
+      const info = (d.days && d.days[day]) || { unpaidCount: 0, unpaidAmount: 0, paidCount: 0, pendingCount: 0, totalCount: 0, customers: [] };
+
+      const titleEl = document.getElementById('calSelectedDayTitle');
+      const sumEl = document.getElementById('calSelectedDaySummary');
+      const pillsEl = document.getElementById('calDayFilterPills');
+      const listEl = document.getElementById('calSelectedDayList');
+      if (!listEl) return;
+
+      const mName = CAL_MONTH_NAMES[d.month - 1] || d.month;
+      if (titleEl) titleEl.textContent = `Jadwal Penagihan • ${day} ${mName} ${d.year}`;
+
+      if (info.totalCount === 0) {
+        if (sumEl) sumEl.textContent = 'Tidak ada pelanggan terjadwal pada tanggal ini.';
+        if (pillsEl) pillsEl.style.display = 'none';
+        listEl.innerHTML = '<div class="text-center py-4 text-muted" style="font-size:12.5px;"><i class="bi bi-calendar-check me-1"></i> Tidak ada penagihan pada tanggal ini.</div>';
+        return;
+      }
+
+      const unpaidText = info.unpaidCount > 0
+        ? `<strong>${info.unpaidCount} orang</strong> belum bayar (<strong>Rp ${Number(info.unpaidAmount || 0).toLocaleString('id-ID')}</strong>)`
+        : 'Semua tagihan tanggal ini lunas';
+      const paidExtra = info.paidCount > 0 ? ` • ${info.paidCount} lunas` : '';
+      const pendingExtra = info.pendingCount > 0 ? ` • ${info.pendingCount} verifikasi` : '';
+      if (sumEl) sumEl.innerHTML = `${unpaidText}${paidExtra}${pendingExtra}`;
+
+      if (pillsEl) pillsEl.style.display = 'flex';
+      const cntU = document.getElementById('calCntUnpaid');
+      const cntA = document.getElementById('calCntAll');
+      const cntP = document.getElementById('calCntPaid');
+      if (cntU) cntU.textContent = String(info.unpaidCount + info.pendingCount);
+      if (cntA) cntA.textContent = String(info.totalCount);
+      if (cntP) cntP.textContent = String(info.paidCount);
+
+      const items = (info.customers || []).filter(c => {
+        if (calState.filter === 'unpaid') return c.billing_state !== 'paid';
+        if (calState.filter === 'paid') return c.billing_state === 'paid';
+        return true;
+      });
+
+      if (items.length === 0) {
+        listEl.innerHTML = '<div class="text-center py-4 text-muted" style="font-size:12.5px;">Tidak ada pelanggan di filter ini.</div>';
+        return;
+      }
+
+      listEl.innerHTML = items.map(c => {
+        const isPaid = c.billing_state === 'paid';
+        const isPending = c.billing_state === 'pending';
+        let badge = '';
+        if (isPaid) {
+          badge = '<span class="badge bg-success-subtle text-success" style="font-size:10.5px;">Lunas</span>';
+        } else if (isPending) {
+          badge = '<span class="badge bg-warning-subtle text-warning" style="font-size:10.5px;">Verifikasi</span>';
+        } else if (c.is_multi) {
+          badge = `<span class="badge bg-danger-subtle text-danger" style="font-size:10.5px;">Tunggak ${c.unpaid_months_count} Bln</span>`;
+        } else if (c.is_isolated) {
+          badge = '<span class="badge bg-warning-subtle text-warning" style="font-size:10.5px;">Isolir</span>';
+        } else {
+          badge = '<span class="badge bg-danger-subtle text-danger" style="font-size:10.5px;">Belum Bayar</span>';
+        }
+
+        const phoneClean = String(c.customer_phone || '').replace(/\D/g, '');
+        const waDigits = phoneClean.startsWith('0') ? ('62' + phoneClean.slice(1)) : phoneClean;
+        const jsName = escapeCalJs(c.customer_name);
+
+        let actionsHtml = '';
+        if (!isPaid && !isPending) {
+          actionsHtml = `
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
+              <button type="button" class="btn btn-sm btn-primary" style="flex:1; border-radius:10px; font-weight:700; font-size:12px;"
+                onclick="openPayConfirmModal('${c.customer_id}', '${c.invoice_id || ''}', '${jsName}', ${c.amount}, ${c.invoice_id ? 'false' : 'true'})">
+                <i class="bi bi-cash-coin me-1"></i> Terima Bayar
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" style="border-radius:10px; font-weight:700; font-size:12px;"
+                onclick="openPromiseModal('${c.customer_id}', '${jsName}', ${c.schedule_day})">
+                <i class="bi bi-calendar-event me-1"></i> Janji
+              </button>
+              ${waDigits ? `<a href="https://wa.me/${waDigits}" target="_blank" class="btn btn-sm btn-outline-success" style="border-radius:10px; font-weight:700; font-size:12px;" title="Chat WA"><i class="bi bi-whatsapp"></i></a>` : ''}
+            </div>
+          `;
+        } else if (isPaid && c.invoice_id) {
+          actionsHtml = `
+            <div style="display:flex; gap:6px; margin-top:10px;">
+              <a href="/collector/invoice/${c.invoice_id}/print-thermal" target="_blank" class="btn btn-sm btn-outline-secondary" style="flex:1; border-radius:10px; font-weight:700; font-size:12px;">
+                <i class="bi bi-printer me-1"></i> Struk Thermal
+              </a>
+              <a href="/collector/invoice/${c.invoice_id}/pdf?download=1" target="_blank" class="btn btn-sm btn-outline-primary" style="flex:1; border-radius:10px; font-weight:700; font-size:12px;">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Unduh PDF
+              </a>
+            </div>
+          `;
+        }
+
+        const promiseHtml = c.promise_note
+          ? `<div style="font-size:11px; color:#d97706; margin-top:3px;"><i class="bi bi-chat-left-text me-1"></i>${escapeCalHtml(c.promise_note)}</div>`
+          : '';
+
+        return `
+          <div class="cal-cust-item">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <div>
+                <div style="font-weight:800; font-size:14px;">${escapeCalHtml(c.customer_name)}</div>
+                <div style="font-size:11.5px; color:var(--m3-on-surface-variant); margin-top:2px;">
+                  ${escapeCalHtml(c.package_name)} &bull; <strong style="color:${isPaid ? '#10b981' : '#ef4444'};">Rp ${Number(c.amount || 0).toLocaleString('id-ID')}</strong>
+                </div>
+              </div>
+              ${badge}
+            </div>
+            <div style="font-size:11.5px; color:var(--m3-on-surface-variant); margin-top:4px;">
+              <i class="bi bi-geo-alt me-1"></i>${escapeCalHtml(c.customer_address || c.customer_area || '-')}
+            </div>
+            ${c.customer_phone ? `<div style="font-size:11.5px; color:var(--m3-on-surface-variant); margin-top:2px;"><i class="bi bi-telephone me-1"></i>${escapeCalHtml(c.customer_phone)}</div>` : ''}
+            ${promiseHtml}
+            ${actionsHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    if (window.location.hash === '#kalender') {
+      switchMainScreenTab('kalender');
+    }
   </script>
 </body>
 

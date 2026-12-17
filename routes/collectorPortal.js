@@ -9,6 +9,7 @@ const adminSvc = require('../services/adminService');
 const attendanceSvc = require('../services/attendanceService');
 const pdfSvc = require('../services/pdfInvoiceService');
 const whatsappService = require('../services/whatsappService');
+const collectorNotifSvc = require('../services/collectorNotifService');
 const { uploadAttendance, removeAttendanceFile } = require('../middleware/attendanceUpload');
 
 function requireCollectorSession(req, res, next) {
@@ -785,6 +786,22 @@ router.get('/invoice/:id/pdf', requireCollectorSession, async (req, res) => {
     return res.send(pdfBuffer);
   } catch (err) {
     return res.status(500).send('Gagal generate PDF invoice: ' + err.message);
+  }
+});
+
+// ─── KALENDER PENAGIHAN API ROUTE ────────────────────────────────────────────
+router.get('/api/calendar', requireCollectorSession, (req, res) => {
+  try {
+    const collectorId = Number(req.session.collectorId || 0);
+    const collectorObj = db.prepare('SELECT id, area FROM collectors WHERE id = ?').get(collectorId);
+    const collectorArea = String(collectorObj?.area || req.session.collectorArea || '').trim();
+    const data = collectorNotifSvc.getCollectorBillingCalendar(
+      { id: collectorId, area: collectorArea },
+      { month: req.query.month, year: req.query.year, area: req.query.area }
+    );
+    return res.json(data);
+  } catch (e) {
+    return res.status(500).json({ ok: false, message: e.message || 'Gagal memuat kalender penagihan' });
   }
 });
 

@@ -250,10 +250,208 @@ async function sendDailyCollectorNotifications(options = {}) {
   };
 }
 
+/**
+ * Ambil data kalender penagihan bulanan untuk seorang kolektor (dikelompokkan per tanggal 1..daysInMonth).
+ * @param {object} collector { id, area }
+ * @param {object} options { month, year, area }
+ */
+function getCollectorBillingCalendar(collector, options = {}) {
+  const nowParts = getJakartaNowParts();
+  const month = Math.max(1, Math.min(12, parseInt(options.month || nowParts.month, 10) || nowParts.month));
+  const year = Math.max(2020, Math.min(2100, parseInt(options.year || nowParts.year, 10) || nowParts.year));
+  const periodYm = `${year}-${String(month).padStart(2, '0')}`;
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const firstColIndex = (new Date(year, month - 1, 1).getDay() + 6) % 7; // 0 = Senin .. 6 = Minggu
+
+  const collectorId = Number(collector?.id || 0);
+  const { where, params } = buildCollectorWhereClause(collectorId, collector?.area || '');
+
+  let areaClause = '';
+  const areaParams = [];
+  const areaFilter = String(options.area || '').trim();
+  if (areaFilter && areaFilter.toLowerCase() !== 'all') {
+    areaClause = ' AND LOWER(TRIM(c.area)) = LOWER(TRIM(?))';
+    areaParams.push(areaFilter);
+  }
+
+  const rows = db.prepare(`
+    SELECT c.id as customer_id,
+           c.name as customer_name,
+           c.phone as customer_phone,
+           c.address as customer_address,
+           c.area as customer_area,
+           c.pppoe_username,
+           c.status as customer_status,
+           c.install_date,
+           c.billing_day,
+           c.isolate_day,
+           p.name as package_name,
+           p.price as package_price,
+           i.id as invoice_id,
+           i.status as invoice_status,
+           COALESCE(i.amount, p.price, 0) as amount,
+           (i.id IS NULL AND c.install_date IS NOT NULL AND length(trim(c.install_date)) >= 7 AND strftime('%Y-%m', c.install_date) >= ?) as is_new_install
+    FROM customers c
+    LEFT JOIN packages p ON c.package_id = p.id
+    LEFT JOIN invoices i ON i.customer_id = c.id AND i.period_month = ? AND i.period_year = ?
+    WHERE ${where}${areaClause}
+    ORDER BY COALESCE(c.billing_day, c.isolate_day, 1) ASC, c.name ASC
+  `).all(periodYm, month, year, ...params, ...areaParams);
+
+  const unpaidAllMap = new Map();
+  try {
+    const unpaidRows = db.prepare(`
+      SELECT i.customer_id, COUNT(1) as cnt, SUM(COALESCE(i.amount, 0)) as total_sum
+      FROM invoices i
+      JOIN customers c ON i.customer_id = c.id
+      WHERE i.status = 'unpaid' AND ${where}${areaClause}
+      GROUP BY i.customer_id
+    `).all(...params, ...areaParams);
+    for (const r of unpaidRows) {
+      unpaidAllMap.set(Number(r.customer_id), { count: Number(r.cnt || 0), sum: Number(r.total_sum || 0) });
+    }
+  } catch (_) {}
+
+  const pendingMap = new Map();
+  try {
+    const reqRows = db.prepare(`
+      SELECT customer_id, invoice_id, status
+      FROM collector_payment_requests
+      WHERE collector_id = ? AND status = 'pending'
+      ORDER BY id DESC
+    `).all(collectorId);
+    for (const r of reqRows) {
+      if (r.invoice_id) pendingMap.set('inv_' + Number(r.invoice_id), r);
+      if (r.customer_id) pendingMap.set('cust_' + Number(r.customer_id), r);
+    }
+  } catch (_) {}
+
+  const promiseMap = new Map();
+  try {
+    const pRows = db.prepare(`
+      SELECT customer_id, promised_day, note
+      FROM collector_promises
+      WHERE id IN (SELECT MAX(id) FROM collector_promises GROUP BY customer_id)
+    `).all();
+    for (const p of pRows) promiseMap.set(Number(p.customer_id), p);
+  } catch (_) {}
+
+  const days = {};
+  for (let d = 1; d <= daysInMonth; d++) {
+    days[d] = {
+      day: d,
+      totalCount: 0,
+      unpaidCount: 0,
+      unpaidAmount: 0,
+      paidCount: 0,
+      paidAmount: 0,
+      pendingCount: 0,
+      multiCount: 0,
+      customers: []
+    };
+  }
+
+  let totalCustomers = 0;
+  let totalUnpaidCount = 0;
+  let totalUnpaidAmount = 0;
+  let totalPaidCount = 0;
+  let totalPaidAmount = 0;
+
+  for (const row of rows) {
+    const custStatus = String(row.customer_status || 'active').toLowerCase();
+    const isFrozenOrClosed = ['frozen', 'disconnected', 'deleted', 'inactive'].includes(custStatus);
+    const isPaid = row.invoice_status === 'paid';
+    const isNewInstall = Boolean(row.is_new_install) && !row.invoice_id;
+
+    // Abaikan pelanggan libur/nonaktif atau pasang baru bulan berjalan jika tidak punya invoice aktif
+    if ((isFrozenOrClosed && !row.invoice_id) || isNewInstall) continue;
+
+    const hasPending = !isPaid && Boolean(
+      (row.invoice_id && pendingMap.get('inv_' + Number(row.invoice_id))) ||
+      pendingMap.get('cust_' + Number(row.customer_id))
+    );
+    const isUnpaid = !isPaid && !hasPending;
+
+    const rawDay = Number(row.billing_day || row.isolate_day || 1) || 1;
+    const scheduleDay = Math.min(daysInMonth, Math.max(1, rawDay));
+    const amount = Number(row.amount || 0);
+    const allUnpaid = unpaidAllMap.get(Number(row.customer_id)) || { count: 0, sum: 0 };
+    const isMulti = allUnpaid.count > 1;
+    const promise = promiseMap.get(Number(row.customer_id)) || null;
+
+    const item = {
+      customer_id: Number(row.customer_id),
+      customer_name: row.customer_name || '-',
+      customer_phone: row.customer_phone || '',
+      customer_address: row.customer_address || '',
+      customer_area: row.customer_area || '',
+      customer_status: custStatus,
+      package_name: row.package_name || '-',
+      invoice_id: row.invoice_id ? Number(row.invoice_id) : null,
+      amount,
+      unpaid_months_count: allUnpaid.count,
+      unpaid_total_sum: allUnpaid.sum,
+      schedule_day: scheduleDay,
+      billing_state: isPaid ? 'paid' : (hasPending ? 'pending' : 'unpaid'),
+      is_isolated: custStatus === 'suspended',
+      is_multi: isMulti,
+      promise_note: promise ? String(promise.note || '').trim() : '',
+      promised_day: promise ? Number(promise.promised_day || 0) : 0
+    };
+
+    const bucket = days[scheduleDay];
+    bucket.customers.push(item);
+    bucket.totalCount++;
+    totalCustomers++;
+
+    if (isPaid) {
+      bucket.paidCount++;
+      bucket.paidAmount += amount;
+      totalPaidCount++;
+      totalPaidAmount += amount;
+    } else if (hasPending) {
+      bucket.pendingCount++;
+    } else if (isUnpaid) {
+      bucket.unpaidCount++;
+      bucket.unpaidAmount += amount;
+      totalUnpaidCount++;
+      totalUnpaidAmount += amount;
+    }
+    if (isMulti && !isPaid) bucket.multiCount++;
+  }
+
+  let activeDaysCount = 0;
+  for (let d = 1; d <= daysInMonth; d++) {
+    if (days[d].totalCount > 0) activeDaysCount++;
+  }
+
+  return {
+    ok: true,
+    month,
+    year,
+    todayDay: nowParts.day,
+    todayMonth: nowParts.month,
+    todayYear: nowParts.year,
+    daysInMonth,
+    firstColIndex,
+    summary: {
+      totalCustomers,
+      totalUnpaidCount,
+      totalUnpaidAmount,
+      totalPaidCount,
+      totalPaidAmount,
+      activeDaysCount
+    },
+    days
+  };
+}
+
 module.exports = {
   DEFAULT_COLLECTOR_NOTIF_TEMPLATE,
   getJakartaNowParts,
+  buildCollectorWhereClause,
   getCollectorDailyStats,
+  getCollectorBillingCalendar,
   formatCollectorMessage,
   sendDailyCollectorNotifications
 };

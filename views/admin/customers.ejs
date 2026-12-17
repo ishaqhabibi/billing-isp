@@ -4602,7 +4602,10 @@
         </button>
       </div>
     </form>
-  <!-- Modal 1: Quick Import MikroTik Secrets -->
+  </div>
+</div>
+
+<!-- Modal 1: Quick Import MikroTik Secrets -->
 <div class="mo" id="quickImportModal" style="z-index:2200;">
   <div class="mb" style="max-width:920px; width:95vw; border-radius:18px; overflow:hidden; box-shadow:0 25px 60px rgba(0,0,0,0.5);">
     <div class="mh" style="padding:16px 22px; border-bottom:1px solid var(--border); background:rgba(255,255,255,0.02);">
@@ -4859,14 +4862,14 @@
 </div>
 
 <!-- Modal Freeze / Libur Sementara -->
-<div class="mo" id="freezeModal">
+<div class="mo" id="freezeModal" style="z-index:2150;">
   <div class="mb" style="max-width:460px;">
     <div class="mh">
-      <h6 style="margin:0; font-weight:700;"><i class="bi bi-snow text-info me-1"></i> Freeze / Libur Sementara</h6>
-      <button type="button" class="btn-close-x" onclick="closeModal('freezeModal')">&times;</button>
+      <span class="mt"><i class="bi bi-snow text-info me-1"></i> Freeze / Libur Sementara</span>
+      <button type="button" class="mc" onclick="closeModal('freezeModal')">&times;</button>
     </div>
     <form id="freezeModalForm" method="POST" action="">
-      <div class="m-body" style="padding:16px 20px;">
+      <div class="mbody" style="padding:16px 20px;">
         <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
           Pelanggan <strong id="freezeCustName" style="color:var(--text);">-</strong> akan di-<b>Freeze</b>:
           koneksi dipindah ke profil <b>EXPIRED</b> tanpa menghapus data modem/ODP, dan <b>tagihan bulanan tidak diterbitkan</b> selama status Freeze hingga diaktifkan kembali.
@@ -4891,14 +4894,14 @@
 </div>
 
 <!-- Modal Aktifkan Kembali dari Freeze -->
-<div class="mo" id="unfreezeModal">
+<div class="mo" id="unfreezeModal" style="z-index:2150;">
   <div class="mb" style="max-width:460px;">
     <div class="mh">
-      <h6 style="margin:0; font-weight:700;"><i class="bi bi-sun text-success me-1"></i> Aktifkan Kembali dari Freeze</h6>
-      <button type="button" class="btn-close-x" onclick="closeModal('unfreezeModal')">&times;</button>
+      <span class="mt"><i class="bi bi-sun text-success me-1"></i> Aktifkan Kembali dari Freeze</span>
+      <button type="button" class="mc" onclick="closeModal('unfreezeModal')">&times;</button>
     </div>
     <form id="unfreezeModalForm" method="POST" action="">
-      <div class="m-body" style="padding:16px 20px;">
+      <div class="mbody" style="padding:16px 20px;">
         <p style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
           Layanan internet untuk <strong id="unfreezeCustName" style="color:var(--text);">-</strong> akan dikembalikan ke profil paket normalnya.
         </p>
@@ -4935,6 +4938,7 @@
 }) %></script>
 <script>
 function openModal(id){
+  document.querySelectorAll('.action-dropdown.active').forEach(d => d.classList.remove('active'));
   const el = document.getElementById(id);
   if (el) {
     el.classList.add('show');
@@ -8353,7 +8357,7 @@ async function loadMikrotikProfiles(routerId = '') {
     if (selEdit && currEdit) selEdit.value = currEdit;
 
     // Populasi dropdown Add-On Profile (MikroTik profiles + nama paket lokal yang belum terdaftar)
-    const pkgNames = Array.isArray(packagesData) ? packagesData.map(pk => pk.name).filter(Boolean) : [];
+    const pkgNames = (typeof packagesData !== 'undefined' && Array.isArray(packagesData)) ? packagesData.map(pk => pk.name).filter(Boolean) : [];
     const mergedAddonNames = [...new Set([...validProfiles, ...pkgNames])];
     ['add_addon_profile', 'e_addon_profile', 'quick_addon_profile'].forEach(id => {
       const sel = document.getElementById(id);
