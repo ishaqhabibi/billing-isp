@@ -1663,7 +1663,96 @@
       .cust-dash-item-row:last-child {
         border-bottom: none;
       }
+      /* Ringkasan KPI Operasional (4 Kartu Ringkas) */
+      .cust-kpi-bar {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .cust-kpi-mini {
+        background: var(--bg2);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 11px 14px;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 0.15s ease, transform 0.15s ease;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .cust-kpi-mini:hover {
+        border-color: var(--primary);
+        transform: translateY(-1px);
+      }
+      .cust-kpi-mini-lbl {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .cust-kpi-mini-val {
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--text);
+        line-height: 1.1;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+
+      /* Pagination Footer Bar */
+      .cust-pagination-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 12px 18px;
+        border-top: 1px solid var(--border);
+        background: var(--bg2);
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .cust-pagination-controls {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .cust-page-btn {
+        min-width: 30px;
+        height: 30px;
+        padding: 0 9px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--bg3);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
+      }
+      .cust-page-btn:hover:not(:disabled) {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .cust-page-btn.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #fff;
+      }
+      .cust-page-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
       @media (max-width: 992px) {
+        .cust-kpi-bar { grid-template-columns: repeat(2, 1fr); gap: 8px; }
         .cust-dash-grid-3, .cust-dash-grid-2 {
           grid-template-columns: 1fr;
         }
@@ -1684,10 +1773,9 @@
         }
         .cust-select-wrap, .cust-filter-select { width: 100%; min-width: 0; }
         .cust-reset-btn { grid-column: 1 / -1; justify-content: center; }
-        .cust-card-header { flex-direction: column; align-items: stretch; padding: 14px 16px; gap: 10px; }
-        .cust-header-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .cust-header-actions .cust-action-btn-primary { grid-column: 1 / -1; justify-content: center; height: 38px; font-size: 13px; }
-        .cust-header-actions .cust-action-btn, .cust-header-actions .action-dropdown, .cust-header-actions .action-dropdown > .btn { width: 100%; justify-content: center; height: 36px; }
+        .cust-card-header { flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 14px; gap: 8px; flex-wrap: wrap; }
+        .cust-header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+        .cust-header-actions .cust-action-btn, .cust-header-actions .cust-action-btn-primary { height: 34px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
       }
 
       @media (max-width: 768px) {
@@ -1696,6 +1784,8 @@
         .cust-view-tab-btn { justify-content: center; padding: 8px 8px; font-size: 12px; gap: 5px; }
         .cust-view-pulse-badge { display: none !important; }
         .cust-view-meta { display: none !important; }
+        .cust-kpi-mini { padding: 9px 12px; }
+        .cust-kpi-mini-val { font-size: 17px; }
         .cust-noc-strip { scrollbar-width: none; -ms-overflow-style: none; margin-bottom: 10px; padding-bottom: 2px; }
         .cust-noc-strip::-webkit-scrollbar { display: none; }
         .cust-noc-chip { padding: 6px 10px; font-size: 11.5px; border-radius: 99px; }
@@ -1734,10 +1824,10 @@
         }
         /* 1: Checkbox + nomor */
         .cust-table tr.cust-row td:nth-child(1) { grid-column: 1; grid-row: 1; padding-top: 2px !important; }
-        /* 2: Nama, kode, WA, alamat */
+        /* 2: Nama, username/kode, WA */
         .cust-table tr.cust-row td:nth-child(2) { grid-column: 2; grid-row: 1; }
-        /* 6: Status & Tagihan badge strip */
-        .cust-table tr.cust-row td:nth-child(6) {
+        /* 5: Status & Tagihan badge strip */
+        .cust-table tr.cust-row td:nth-child(5) {
           grid-column: 1 / -1;
           grid-row: 2;
           padding-top: 8px !important;
@@ -1749,7 +1839,7 @@
           flex-wrap: wrap;
           gap: 6px;
         }
-        .cust-table tr.cust-row td:nth-child(6) .cust-cell-meta { margin-top: 0 !important; }
+        .cust-table tr.cust-row td:nth-child(5) .cust-cell-meta { margin-top: 0 !important; }
         /* 3: Paket & Harga */
         .cust-table tr.cust-row td:nth-child(3),
         .cust-table tr.cust-row:hover td:nth-child(3) {
@@ -1765,24 +1855,11 @@
           gap: 4px 10px;
         }
         .cust-table tr.cust-row td:nth-child(3) .cust-cell-sub { margin-top: 0; }
-        /* 4: Jaringan PPPoE / ODP / SN */
-        .cust-table tr.cust-row td:nth-child(4) {
+        /* 4: Koneksi Realtime + ODP/Wilayah */
+        .cust-table tr.cust-row td:nth-child(4),
+        .cust-table tr.cust-row:hover td:nth-child(4) {
           grid-column: 1 / -1;
           grid-row: 4;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 4px 10px;
-          padding-top: 2px !important;
-        }
-        .cust-table tr.cust-row td:nth-child(4) .cust-cell-sub,
-        .cust-table tr.cust-row td:nth-child(4) .cust-cell-meta { margin-top: 0; }
-        /* 5: Koneksi Realtime (Online/Offline + Uptime + Traffic) */
-        .cust-table tr.cust-row td:nth-child(5),
-        .cust-table tr.cust-row:hover td:nth-child(5) {
-          grid-column: 1 / -1;
-          grid-row: 5;
           padding: 6px 10px !important;
           background: rgba(148, 163, 184, 0.1) !important;
           border-radius: 9px;
@@ -1792,12 +1869,12 @@
           flex-wrap: wrap;
           gap: 6px;
         }
-        .cust-table tr.cust-row td:nth-child(5) .cust-cell-sub,
-        .cust-table tr.cust-row td:nth-child(5) .cust-traffic-inline { margin-top: 0; }
-        /* 7: Tombol Aksi Full-Width */
-        .cust-table tr.cust-row td:nth-child(7) {
+        .cust-table tr.cust-row td:nth-child(4) .cust-cell-sub,
+        .cust-table tr.cust-row td:nth-child(4) .cust-cell-meta { margin-top: 0; }
+        /* 6: Tombol Aksi Full-Width */
+        .cust-table tr.cust-row td:nth-child(6) {
           grid-column: 1 / -1;
-          grid-row: 6;
+          grid-row: 5;
           padding-top: 9px !important;
           margin-top: 2px;
           border-top: 1px solid var(--border) !important;
@@ -1820,6 +1897,7 @@
           height: 35px;
           border-radius: 8px;
         }
+        .cust-pagination-bar { padding: 10px 12px; justify-content: center; text-align: center; }
         .bulk-action-bar { padding: 10px 12px; }
         .bulk-action-bar .btn { flex: 1 1 auto; justify-content: center; }
       }
@@ -1891,15 +1969,15 @@
     <!-- MODERN SEGMENTED VIEW SWITCHER -->
     <div class="cust-view-switcher-bar">
       <div class="cust-view-nav">
-        <button type="button" class="cust-view-tab-btn active" id="tabBtnDashboard" onclick="switchCustView('dashboard')">
-          <i class="bi bi-grid-1x2-fill"></i>
-          <span>Dashboard & Metrik NOC</span>
-          <span class="cust-view-pulse-badge"><span class="online-pulse-dot"></span> Live NOC</span>
-        </button>
-        <button type="button" class="cust-view-tab-btn" id="tabBtnDirectory" onclick="switchCustView('directory')">
+        <button type="button" class="cust-view-tab-btn active" id="tabBtnDirectory" onclick="switchCustView('directory')">
           <i class="bi bi-person-lines-fill"></i>
           <span>Data Pelanggan</span>
           <span class="cust-view-badge" id="viewCountBadge"><%= totalCustCount %></span>
+        </button>
+        <button type="button" class="cust-view-tab-btn" id="tabBtnDashboard" onclick="switchCustView('dashboard')">
+          <i class="bi bi-grid-1x2-fill"></i>
+          <span>Analitik NOC</span>
+          <span class="cust-view-pulse-badge"><span class="online-pulse-dot"></span> Live</span>
         </button>
       </div>
 
@@ -1912,9 +1990,9 @@
     </div>
 
   <!-- ========================================================================= -->
-  <!-- TAB 1: DASHBOARD & METRIK NOC (DEDICATED ANALYTICS HUB)                   -->
+  <!-- TAB 2 (SECONDARY): ANALITIK & METRIK NOC                                  -->
   <!-- ========================================================================= -->
-  <div id="custViewDashboard" class="cust-dash-view" style="display:flex;">
+  <div id="custViewDashboard" class="cust-dash-view" style="display:none;">
     <!-- ROW 1: 3 NOC INFRASTRUCTURE KPI CARDS -->
     <div class="cust-dash-grid-3">
       <!-- Card 1: Sesi Layanan & Rasio Online -->
@@ -2197,19 +2275,33 @@
   <!-- /#custViewDashboard -->
 
     <!-- ========================================================================= -->
-    <!-- TAB 2: DATA PELANGGAN (OPERATIONAL WORKSPACE)                       -->
+    <!-- TAB 1 (UTAMA): DATA PELANGGAN                                             -->
     <!-- ========================================================================= -->
-    <div id="custViewDirectory" style="display:none;">
-      <!-- NOC Compact Status Strip -->
+    <div id="custViewDirectory" style="display:block;">
+      <!-- Ringkasan KPI Operasional (4 Kartu Ringkas) -->
+      <div class="cust-kpi-bar">
+        <button type="button" class="cust-kpi-mini" onclick="setRealtimeStatusFilter('')">
+          <div class="cust-kpi-mini-lbl">Total Pelanggan</div>
+          <div class="cust-kpi-mini-val"><%= stats.total %></div>
+        </button>
+        <button type="button" class="cust-kpi-mini" onclick="setRealtimeConnFilter('online')">
+          <div class="cust-kpi-mini-lbl"><span class="online-pulse-dot"></span> Online Live</div>
+          <div class="cust-kpi-mini-val" style="color:#10b981;" id="count_live_online_kpi"><%= initialOnlineCount %></div>
+        </button>
+        <button type="button" class="cust-kpi-mini" onclick="setRealtimeStatusFilter('unpaid')">
+          <div class="cust-kpi-mini-lbl">Belum Bayar</div>
+          <div class="cust-kpi-mini-val" style="color:#f43f5e;"><%= stats.unpaid || 0 %></div>
+        </button>
+        <button type="button" class="cust-kpi-mini" onclick="setRealtimeStatusFilter('suspended')">
+          <div class="cust-kpi-mini-lbl">Isolir / Freeze</div>
+          <div class="cust-kpi-mini-val" style="color:#f59e0b;"><%= stats.suspended %> <span style="font-size:12px;color:#0284c7;font-weight:700;">/ <%= stats.frozen || 0 %></span></div>
+        </button>
+      </div>
+
+      <!-- Segmented Quick Status Tabs (Tanpa Duplikasi) -->
       <div class="cust-noc-strip">
         <button type="button" class="cust-noc-chip active" data-filter-type="status" data-filter-val="" onclick="setRealtimeStatusFilter('')">
           Semua <span class="chip-count"><%= stats.total %></span>
-        </button>
-        <button type="button" class="cust-noc-chip" data-filter-type="conn" data-filter-val="online" onclick="setRealtimeConnFilter('online')">
-          <span class="online-pulse-dot"></span> Online <span class="chip-count" id="barOnlineCount"><%= initialOnlineCount %></span>
-        </button>
-        <button type="button" class="cust-noc-chip" data-filter-type="status" data-filter-val="active" onclick="setRealtimeStatusFilter('active')">
-          <i class="bi bi-check-circle-fill text-success"></i> Aktif <span class="chip-count"><%= stats.active %></span>
         </button>
         <button type="button" class="cust-noc-chip" data-filter-type="status" data-filter-val="unpaid" onclick="setRealtimeStatusFilter('unpaid')">
           <i class="bi bi-exclamation-circle-fill text-danger"></i> Belum Bayar <span class="chip-count" style="color:#f43f5e;"><%= stats.unpaid || 0 %></span>
@@ -2220,17 +2312,8 @@
         <button type="button" class="cust-noc-chip" data-filter-type="status" data-filter-val="frozen" onclick="setRealtimeStatusFilter('frozen')">
           <i class="bi bi-snow" style="color:#0284c7;"></i> Freeze <span class="chip-count" style="color:#0284c7;"><%= stats.frozen || 0 %></span>
         </button>
-        <button type="button" class="cust-noc-chip" data-filter-type="status" data-filter-val="inactive" onclick="setRealtimeStatusFilter('inactive')">
-          <i class="bi bi-person-x-fill text-muted"></i> Nonaktif <span class="chip-count"><%= stats.inactive %></span>
-        </button>
-
-        <span class="cust-noc-divider"></span>
-
-        <button type="button" class="cust-noc-chip" data-filter-type="auth" data-filter-val="radius" onclick="setRealtimeAuthFilter('radius')">
-          <i class="bi bi-broadcast text-primary"></i> RADIUS <span class="chip-count"><%= stats.radius || 0 %></span>
-        </button>
-        <button type="button" class="cust-noc-chip" data-filter-type="auth" data-filter-val="mikrotik" onclick="setRealtimeAuthFilter('mikrotik')">
-          <i class="bi bi-router text-warning"></i> MikroTik <span class="chip-count"><%= stats.mikrotik || 0 %></span>
+        <button type="button" class="cust-noc-chip" data-filter-type="conn" data-filter-val="online" onclick="setRealtimeConnFilter('online')">
+          <span class="online-pulse-dot"></span> Online <span class="chip-count" id="barOnlineCount"><%= initialOnlineCount %></span>
         </button>
       </div>
 
@@ -2293,19 +2376,18 @@
           </div>
 
           <div class="cust-header-actions">
-            <button type="button" class="btn btn-w btn-sm cust-action-btn" onclick="openQuickImportModal()" title="Tarik data secret PPPoE MikroTik yang belum ada di billing">
-              <i class="bi bi-lightning-charge-fill"></i>
-              <span>Impor MikroTik</span>
-              <span class="badge" id="unregisteredSecretsBadge" style="background:rgba(0,0,0,0.25);margin-left:4px;display:none;font-size:10px;">0</span>
-            </button>
-
             <div class="action-dropdown">
               <button type="button" class="btn btn-g btn-sm cust-action-btn" onclick="toggleActionDropdown(this, event)">
                 <i class="bi bi-sliders2"></i>
-                <span>Alat & Data</span>
+                <span>Alat & Impor</span>
+                <span class="badge" id="unregisteredSecretsBadge" style="background:rgba(245,158,11,0.2);color:#f59e0b;margin-left:2px;display:none;font-size:10px;">0</span>
                 <i class="bi bi-chevron-down" style="font-size:10px;opacity:0.7;"></i>
               </button>
               <div class="action-dropdown-menu">
+                <button type="button" class="action-dropdown-item" onclick="openQuickImportModal()">
+                  <i class="bi bi-lightning-charge-fill text-warning"></i> Impor Secret MikroTik
+                </button>
+                <div class="action-dropdown-divider"></div>
                 <a href="/admin/customers/export" class="action-dropdown-item">
                   <i class="bi bi-file-earmark-excel text-success"></i> Export Excel (.xlsx)
                 </a>
@@ -2321,7 +2403,7 @@
                 </a>
                 <div class="action-dropdown-divider"></div>
                 <button type="button" class="action-dropdown-item" onclick="window.print()">
-                  <i class="bi bi-printer text-muted"></i> Cetak Dokumen / Laporan
+                  <i class="bi bi-printer text-muted"></i> Cetak Daftar
                 </button>
               </div>
             </div>
@@ -2418,7 +2500,7 @@
           </div>
         </div>
 
-        <!-- 7-Column Composite Data Table -->
+        <!-- 6-Column Streamlined Data Table (Checkbox + 5 Kolom Fokus Scan) -->
         <div class="tbl-wrap">
           <table class="dtbl cust-table">
             <thead>
@@ -2426,18 +2508,17 @@
                 <th style="width:44px;text-align:center;">
                   <input type="checkbox" id="selectAllCust" onchange="toggleSelectAllCust(this)" style="cursor:pointer;width:15px;height:15px;" title="Pilih Semua">
                 </th>
-                <th style="min-width:210px;">Pelanggan & Kontak</th>
-                <th style="min-width:175px;">Paket & Layanan</th>
-                <th style="min-width:185px;">Jaringan & Topologi</th>
-                <th style="min-width:160px;">Koneksi Realtime</th>
-                <th style="min-width:150px;">Status & Tagihan</th>
-                <th style="width:125px;text-align:right;">Aksi</th>
+                <th style="min-width:210px;">Pelanggan</th>
+                <th style="min-width:175px;">Paket & Harga</th>
+                <th style="min-width:175px;">Koneksi & Area</th>
+                <th style="min-width:160px;">Status & Tagihan</th>
+                <th style="width:120px;text-align:right;">Aksi</th>
               </tr>
             </thead>
             <tbody>
               <!-- Dynamic Realtime Empty State Row -->
               <tr id="custRealtimeEmptyRow" style="display:none;">
-                <td colspan="7" class="cust-empty-state-cell">
+                <td colspan="6" class="cust-empty-state-cell">
                   <div class="cust-empty-state">
                     <div class="cust-empty-icon">
                       <i class="bi bi-search"></i>
@@ -2454,7 +2535,7 @@
               </tr>
           <% if (customers.length === 0) { %>
             <tr>
-              <td colspan="7" class="cust-empty-state-cell">
+              <td colspan="6" class="cust-empty-state-cell">
                 <div class="cust-empty-state">
                   <div class="cust-empty-icon">
                     <i class="bi bi-people"></i>
@@ -2529,7 +2610,7 @@
                 </div>
               </td>
 
-              <!-- 2. PELANGGAN & KONTAK -->
+              <!-- 2. PELANGGAN -->
               <td>
                 <div class="cust-cell-primary">
                   <a href="javascript:void(0)" onclick="viewCustDetail(<%= i %>)" class="cust-name-link" title="Buka Detail Pelanggan & Jaringan">
@@ -2537,7 +2618,7 @@
                   </a>
                 </div>
                 <div class="cust-cell-sub">
-                  <span class="cust-code-badge"><%= c.customer_code || ('AJ-' + String(c.id).padStart(4, '0')) %></span>
+                  <span class="cust-username-mono" title="Username / Kode Pelanggan"><%= username || c.customer_code || ('AJ-' + String(c.id).padStart(4, '0')) %></span>
                   <% if (c.phone) { 
                     const cleanPhone = String(c.phone).replace(/\D/g, '').replace(/^0/, '62');
                   %>
@@ -2546,22 +2627,16 @@
                         <i class="bi bi-whatsapp"></i> <%= c.phone %>
                       </a>
                     </span>
-                  <% } else { %>
-                    <span class="text-muted">-</span>
                   <% } %>
                 </div>
                 <% if (c.balance && Number(c.balance) > 0) { %>
                   <div class="cust-cell-meta text-success" title="Saldo Dompet Pelanggan">
                     <i class="bi bi-wallet2"></i> Saldo: Rp <%= Number(c.balance).toLocaleString('id-ID') %>
                   </div>
-                <% } else if (c.address) { %>
-                  <div class="cust-cell-meta text-muted" title="<%= c.address %>">
-                    <i class="bi bi-geo-alt"></i> <%= c.address.length > 30 ? c.address.slice(0, 28) + '...' : c.address %>
-                  </div>
                 <% } %>
               </td>
 
-              <!-- 3. PAKET & LAYANAN -->
+              <!-- 3. PAKET & HARGA -->
               <td>
                 <% if (c.package_name) { %>
                   <div class="cust-cell-primary">
@@ -2572,21 +2647,16 @@
                   </div>
                   <div class="cust-cell-sub">
                     <span class="cust-price-text">Rp <%= c.package_price ? Number(c.package_price).toLocaleString('id-ID') : '-' %>/bln</span>
-                    <% if (c.router_name) { %>
-                      <span class="text-muted">&bull; <%= c.router_name %></span>
-                    <% } %>
                   </div>
                   <% if (c.active_addon_profile) { 
                     const addonExp = c.active_addon_expired_at ? String(c.active_addon_expired_at).slice(0, 10) : '-';
-                    const addonPriceNum = Number(c.active_addon_price || 0);
                   %>
                     <div style="margin-top:3px;">
-                      <span class="badge" style="background:rgba(139,92,246,0.14); color:#7c3aed; border:1px solid rgba(139,92,246,0.3); font-size:9.5px; padding:2px 6px; font-weight:700;" title="Add-On Speed Sementara s.d <%= addonExp %> (Diam-diam kembali normal saat habis)">
-                        <i class="bi bi-lightning-charge-fill"></i> Boost: <%= c.active_addon_profile %> (<%= addonPriceNum > 0 ? ('Rp ' + addonPriceNum.toLocaleString('id-ID')) : 'Gratis PSB' %> &bull; s.d <%= addonExp %>)
+                      <span class="badge" style="background:rgba(139,92,246,0.14); color:#7c3aed; border:1px solid rgba(139,92,246,0.3); font-size:9.5px; padding:2px 6px; font-weight:700;" title="Boost Speed s.d <%= addonExp %>">
+                        <i class="bi bi-lightning-charge-fill"></i> Boost: <%= c.active_addon_profile %>
                       </span>
                     </div>
-                  <% } %>
-                  <% if (c.package_billing_type === 'prepaid' || c.expired_at) { 
+                  <% } else if (c.package_billing_type === 'prepaid' || c.expired_at) { 
                     const expDateStr = c.expired_at ? String(c.expired_at).slice(0, 10) : '-';
                     const isExpired = c.expired_at ? (new Date(c.expired_at) < new Date()) : false;
                   %>
@@ -2601,39 +2671,7 @@
                 <% } %>
               </td>
 
-              <!-- 4. JARINGAN & TOPOLOGI -->
-              <td>
-                <div class="cust-cell-primary" style="display:flex;align-items:center;gap:6px;">
-                  <span class="cust-username-mono"><%= username || '-' %></span>
-                  <% if (c.is_radius === 1) { %>
-                    <span class="cust-auth-badge radius" title="Autentikasi Terpusat RADIUS">RADIUS</span>
-                  <% } else { %>
-                    <span class="cust-auth-badge mikrotik" title="Autentikasi MikroTik Local Secret">MikroTik</span>
-                  <% } %>
-                </div>
-                <div class="cust-cell-sub">
-                  <% if (c.odc_name || c.odp_name) { %>
-                    <span class="cust-topo-tag" title="Topologi: <%= c.odc_name || '' %> / <%= c.odp_name || '' %>">
-                      <i class="bi bi-diagram-2"></i> <%= c.odp_name || c.odc_name %><%= c.odp_port ? ' [P' + c.odp_port + ']' : '' %>
-                    </span>
-                  <% } else if (c.area) { %>
-                    <span class="text-muted"><i class="bi bi-geo"></i> <%= c.area %></span>
-                  <% } else { %>
-                    <span class="text-muted">-</span>
-                  <% } %>
-                </div>
-                <% if (c.ont_sn || c.genieacs_tag) { %>
-                  <div class="cust-cell-meta text-primary" style="font-family:monospace;" title="Serial Number ONT: <%= c.ont_sn || c.genieacs_tag %>">
-                    <i class="bi bi-hdd-network"></i> <%= c.ont_sn || c.genieacs_tag %>
-                  </div>
-                <% } else if (c.initial_rx_power !== null && c.initial_rx_power !== undefined && c.initial_rx_power !== '') { %>
-                  <div class="cust-cell-meta" style="color:#38bdf8;" title="Redaman QC Awal">
-                    <i class="bi bi-speedometer2"></i> <%= Number(c.initial_rx_power).toFixed(2) %> dBm
-                  </div>
-                <% } %>
-              </td>
-
-              <!-- 5. KONEKSI REALTIME -->
+              <!-- 4. KONEKSI & AREA -->
               <td class="cust-conn-cell" data-username="<%= username %>">
                 <div>
                   <% if (isOnline) { %>
@@ -2653,19 +2691,27 @@
                     <span class="text-muted">Tidak ada sesi</span>
                   <% } %>
                 </div>
-                <div class="cust-traffic-inline">
-                  <span class="traffic-rx" title="Download (RX)"><i class="bi bi-arrow-down"></i> <span class="conn-rx"><%= fmtB(rxBytes) %></span></span>
-                  <span class="traffic-tx" title="Upload (TX)"><i class="bi bi-arrow-up"></i> <span class="conn-tx"><%= fmtB(txBytes) %></span></span>
+                <div class="cust-cell-meta text-muted" style="margin-top:3px;">
+                  <% if (c.odc_name || c.odp_name) { %>
+                    <span class="cust-topo-tag" title="Topologi: <%= c.odc_name || '' %> / <%= c.odp_name || '' %>">
+                      <i class="bi bi-diagram-2"></i> <%= c.odp_name || c.odc_name %><%= c.odp_port ? ' [P' + c.odp_port + ']' : '' %>
+                    </span>
+                  <% } else if (c.area) { %>
+                    <span><i class="bi bi-geo-alt"></i> <%= c.area %></span>
+                  <% } else if (c.router_name) { %>
+                    <span><i class="bi bi-hdd-network"></i> <%= c.router_name %></span>
+                  <% } %>
+                  <span class="cust-auth-badge <%= c.is_radius === 1 ? 'radius' : 'mikrotik' %>" title="<%= c.is_radius === 1 ? 'Autentikasi RADIUS' : 'Autentikasi MikroTik' %>"><%= c.is_radius === 1 ? 'RADIUS' : 'MikroTik' %></span>
                 </div>
               </td>
 
-              <!-- 6. STATUS & TAGIHAN -->
+              <!-- 5. STATUS & TAGIHAN -->
               <td>
                 <div class="cust-cell-primary">
                   <% if (c.status === 'active') { %>
                     <span class="badge bs" style="font-size:10px;"><i class="bi bi-check-circle-fill me-1"></i>Aktif</span>
                   <% } else if (c.status === 'frozen') { %>
-                    <span class="badge" style="font-size:10px;background:rgba(56,189,248,0.16);color:#0284c7;border:1px solid rgba(56,189,248,0.35);" title="<%= c.frozen_reason ? ('Freeze: ' + c.frozen_reason) : 'Freeze / Libur Sementara (Bebas Tagihan)' %>"><i class="bi bi-snow me-1"></i>Freeze / Libur</span>
+                    <span class="badge" style="font-size:10px;background:rgba(56,189,248,0.16);color:#0284c7;border:1px solid rgba(56,189,248,0.35);" title="<%= c.frozen_reason ? ('Freeze: ' + c.frozen_reason) : 'Freeze / Libur Sementara' %>"><i class="bi bi-snow me-1"></i>Freeze</span>
                   <% } else if (c.status === 'suspended') { %>
                     <span class="badge bw" style="font-size:10px;"><i class="bi bi-pause-circle-fill me-1"></i>Isolir</span>
                   <% } else { %>
@@ -2678,7 +2724,7 @@
                     </span>
                   <% } else if (c.status === 'frozen') { %>
                     <span class="badge bm" style="font-size:10px;" title="Tidak ditagih selama periode Freeze">
-                      <i class="bi bi-pause-btn me-1"></i>Bebas Tagih
+                      Bebas Tagih
                     </span>
                   <% } else { %>
                     <span class="badge-lunas" title="Semua Tagihan Lunas">
@@ -2688,7 +2734,7 @@
                 </div>
                 <div class="cust-cell-meta" style="margin-top:4px;">
                   <% if (c.status === 'frozen') { %>
-                    <span style="color:#0284c7;" title="<%= c.frozen_reason || 'Layanan off sementara' %>"><i class="bi bi-snow"></i> <%= c.frozen_reason ? c.frozen_reason : 'Cuti / Off Sementara' %></span>
+                    <span style="color:#0284c7;" title="<%= c.frozen_reason || 'Layanan off sementara' %>"><i class="bi bi-snow"></i> <%= c.frozen_reason ? c.frozen_reason : 'Off Sementara' %></span>
                   <% } else if (c.auto_isolate === 0) { %>
                     <span class="text-danger" title="Bebas isolir otomatis"><i class="bi bi-shield-slash"></i> Bebas Isolir</span>
                   <% } else { %>
@@ -2697,21 +2743,30 @@
                 </div>
               </td>
 
-              <!-- 7. AKSI -->
+              <!-- 6. AKSI -->
               <td style="text-align:right;white-space:nowrap;">
                 <div class="cust-action-group">
-                  <button type="button" class="btn btn-g btn-sm cust-tbl-action-btn" title="Lihat Detail Pelanggan" onclick="viewCustDetail(<%= i %>)">
-                    <i class="bi bi-eye"></i> Detail
-                  </button>
-                  <button type="button" class="btn btn-p btn-sm cust-tbl-action-btn" title="<%= t('admin.customers.actions.pay_invoice', 'Bayar Tagihan') %>" data-idx="<%= i %>" onclick="openPayInvoice(+this.dataset.idx)">
-                    <i class="bi bi-cash-coin"></i> Bayar
-                  </button>
+                  <% if (c.unpaid_count > 0) { %>
+                    <button type="button" class="btn btn-p btn-sm cust-tbl-action-btn" title="<%= t('admin.customers.actions.pay_invoice', 'Bayar Tagihan') %>" data-idx="<%= i %>" onclick="openPayInvoice(+this.dataset.idx)">
+                      <i class="bi bi-cash-coin"></i> Bayar
+                    </button>
+                  <% } else { %>
+                    <button type="button" class="btn btn-g btn-sm cust-tbl-action-btn" title="Lihat Detail & Jaringan Pelanggan" onclick="viewCustDetail(<%= i %>)">
+                      <i class="bi bi-eye"></i> Detail
+                    </button>
+                  <% } %>
                   
                   <div class="action-dropdown">
                     <button type="button" class="action-dropdown-btn" onclick="toggleActionDropdown(this, event)" title="Menu Aksi Lainnya">
                       <i class="bi bi-three-dots-vertical"></i>
                     </button>
                     <div class="action-dropdown-menu">
+                      <button type="button" class="action-dropdown-item" onclick="viewCustDetail(<%= i %>)">
+                        <i class="bi bi-eye text-primary"></i> Lihat Detail
+                      </button>
+                      <button type="button" class="action-dropdown-item" onclick="editCust(<%= i %>)">
+                        <i class="bi bi-pencil text-primary"></i> Edit Data Pelanggan
+                      </button>
                       <% if (c.status === 'frozen') { %>
                         <button type="button" class="action-dropdown-item" style="color:#10b981;" onclick="openUnfreezeModal(<%= i %>)">
                           <i class="bi bi-sun text-success"></i> Aktifkan Lagi (Unfreeze)
@@ -2735,34 +2790,6 @@
                           <i class="bi bi-snow text-info"></i> Freeze / Libur Sementara
                         </button>
                       <% } %>
-                      <button type="button" class="action-dropdown-item" onclick="openTopupModal(<%= i %>)">
-                        <i class="bi bi-wallet2 text-success"></i> Kelola Saldo Dompet
-                      </button>
-                      <button type="button" class="action-dropdown-item" onclick="openGenInvoice(<%= i %>)">
-                        <i class="bi bi-lightning-charge text-warning"></i> Generate Tagihan
-                      </button>
-                      <a href="/admin/customers/<%= c.id %>/sticker-onu" target="_blank" class="action-dropdown-item">
-                        <i class="bi bi-qr-code text-info"></i> Cetak Stiker ONU
-                      </a>
-                      <button type="button" class="action-dropdown-item" onclick="editCust(<%= i %>)">
-                        <i class="bi bi-pencil text-primary"></i> Edit Data Pelanggan
-                      </button>
-                      <% if (typeof session !== 'undefined' && session && !session.isCashier) { %>
-                        <% if (c.package_id && (c.package_promo_cycles || 0) > 0) { %>
-                          <form method="POST" action="/admin/customers/<%= c.id %>/billing/reset-promo-cycles" style="margin:0;" onsubmit="return confirm('Reset counter siklus promo untuk pelanggan ini?')">
-                            <button type="submit" class="action-dropdown-item">
-                              <i class="bi bi-arrow-counterclockwise text-secondary"></i> Reset Siklus Promo
-                            </button>
-                          </form>
-                        <% } %>
-                        <% if (c.package_id && c.install_date && c.package_prorate_first_invoice) { %>
-                          <form method="POST" action="/admin/customers/<%= c.id %>/billing/install-prorata" style="margin:0;" onsubmit="return confirm('Buat tagihan susulan prorata untuk bulan pasang?')">
-                            <button type="submit" class="action-dropdown-item">
-                              <i class="bi bi-calendar2-check text-secondary"></i> Susulan Prorata Pasang
-                            </button>
-                          </form>
-                        <% } %>
-                      <% } %>
                       <div class="action-dropdown-divider"></div>
                       <form method="POST" action="/admin/customers/<%= c.id %>/delete" style="margin:0;" onsubmit="return confirm('Apakah Anda yakin ingin MENGHAPUS pelanggan ini? Data tidak dapat dipulihkan!')">
                         <button type="submit" class="action-dropdown-item danger-item">
@@ -2777,6 +2804,19 @@
           <% }) %>
           </tbody>
         </table>
+      </div>
+      <div id="custPaginationBar" class="cust-pagination-bar">
+        <div class="cust-pagination-meta">
+          <span>Tampilkan</span>
+          <select id="custPageSizeSelect" class="form-select form-select-sm" style="width:auto;min-width:74px;height:30px;padding:2px 8px;font-size:12px;" onchange="onCustPageSizeChange(this.value)">
+            <option value="25" selected>25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+            <option value="0">Semua</option>
+          </select>
+          <span id="custPaginationInfo">Menampilkan 0–0 dari 0 pelanggan</span>
+        </div>
+        <div id="custPaginationControls" class="cust-pagination-controls"></div>
       </div>
     </div>
   </div>
@@ -4418,9 +4458,14 @@
         <div style="display:grid; gap:14px;">
           <!-- Topology & Commissioning Status Card -->
           <div class="cust-card-panel">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
               <span style="font-size:12.5px; font-weight:700; color:var(--text);"><i class="bi bi-diagram-3 text-primary me-1"></i> Jalur Topologi & Redaman Awal</span>
-              <span id="v_rx_status_badge" class="badge bp">-</span>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <a id="v_btn_sticker" href="#" target="_blank" class="btn btn-g btn-sm" title="Cetak Stiker QR / Data ONT Pelanggan">
+                  <i class="bi bi-qr-code me-1"></i> Cetak Stiker ONU
+                </a>
+                <span id="v_rx_status_badge" class="badge bp">-</span>
+              </div>
             </div>
             
             <div class="cust-modal-grid-3" style="gap:10px; margin-bottom:12px;">
@@ -4570,7 +4615,19 @@
             <div style="font-size:12.5px; font-weight:700; color:var(--text);">
               <i class="bi bi-receipt text-primary me-1"></i> Riwayat Tagihan Pelanggan
             </div>
-            <div style="display:flex; gap:6px;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <% if (typeof session !== 'undefined' && session && !session.isCashier) { %>
+                <form id="v_reset_promo_form" method="POST" action="#" style="display:none;margin:0;" onsubmit="return confirm('Reset counter siklus promo untuk pelanggan ini?')">
+                  <button type="submit" class="btn btn-g btn-sm" title="Reset counter siklus promo">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Promo
+                  </button>
+                </form>
+                <form id="v_prorata_form" method="POST" action="#" style="display:none;margin:0;" onsubmit="return confirm('Buat tagihan susulan prorata untuk bulan pasang?')">
+                  <button type="submit" class="btn btn-g btn-sm" title="Buat tagihan susulan prorata bulan pasang">
+                    <i class="bi bi-calendar2-check me-1"></i> Prorata Pasang
+                  </button>
+                </form>
+              <% } %>
               <button type="button" class="btn btn-s btn-sm" onclick="openGenInvoiceFromDetail()">
                 <i class="bi bi-lightning-charge me-1"></i> Buat Tagihan
               </button>
@@ -6081,6 +6138,29 @@ function viewCustDetail(idx) {
 
     loadCustomerInvoices(c.id);
 
+    const stickerBtn = document.getElementById('v_btn_sticker');
+    if (stickerBtn) stickerBtn.href = '/admin/customers/' + c.id + '/sticker-onu';
+
+    const resetPromoForm = document.getElementById('v_reset_promo_form');
+    if (resetPromoForm) {
+      if (c.package_id && Number(c.package_promo_cycles || 0) > 0) {
+        resetPromoForm.action = '/admin/customers/' + c.id + '/billing/reset-promo-cycles';
+        resetPromoForm.style.display = 'inline-block';
+      } else {
+        resetPromoForm.style.display = 'none';
+      }
+    }
+
+    const prorataForm = document.getElementById('v_prorata_form');
+    if (prorataForm) {
+      if (c.package_id && c.install_date && c.package_prorate_first_invoice) {
+        prorataForm.action = '/admin/customers/' + c.id + '/billing/install-prorata';
+        prorataForm.style.display = 'inline-block';
+      } else {
+        prorataForm.style.display = 'none';
+      }
+    }
+
     if (document.getElementById('v_disconnect_form')) {
       document.getElementById('v_disconnect_form').action = '/admin/customers/' + c.id + '/disconnect';
     }
@@ -6357,11 +6437,8 @@ async function fetchLiveSessions() {
 
     updateLiveConnCounts();
 
-    if (currentActiveConnFilter) {
-      document.querySelectorAll('.cust-row').forEach(r => {
-        const conn = r.getAttribute('data-conn') || 'offline';
-        r.style.display = (conn === currentActiveConnFilter) ? '' : 'none';
-      });
+    if (realtimeConnFilter || currentActiveConnFilter) {
+      applyRealtimeFilters(false);
     }
 
     if (currentDetailIdx !== null) {
@@ -6406,33 +6483,93 @@ function switchCustView(mode) {
   const viewDir = document.getElementById('custViewDirectory');
   const viewDash = document.getElementById('custViewDashboard');
 
-  if (mode === 'directory') {
-    if (tabDash) tabDash.classList.remove('active');
-    if (tabDir) tabDir.classList.add('active');
-    if (viewDash) viewDash.style.display = 'none';
-    if (viewDir) viewDir.style.display = 'block';
-    history.replaceState(null, null, '#data-pelanggan');
-  } else {
+  if (mode === 'dashboard') {
     if (tabDir) tabDir.classList.remove('active');
     if (tabDash) tabDash.classList.add('active');
     if (viewDir) viewDir.style.display = 'none';
     if (viewDash) viewDash.style.display = 'flex';
+    history.replaceState(null, null, '#analitik-noc');
+  } else {
+    if (tabDash) tabDash.classList.remove('active');
+    if (tabDir) tabDir.classList.add('active');
+    if (viewDash) viewDash.style.display = 'none';
+    if (viewDir) viewDir.style.display = 'block';
     history.replaceState(null, null, window.location.pathname);
   }
 }
 
-// ── REALTIME INSTANT FILTERING ENGINE ──
+// ── REALTIME INSTANT FILTERING + CLIENT PAGINATION ENGINE ──
 let realtimeSearchQuery = '';
 let realtimeStatusFilter = '';
 let realtimeConnFilter = '';
 let realtimeAreaFilter = '';
 let realtimeRouterFilter = 'all';
 let realtimeAuthFilter = '';
+let custCurrentPage = 1;
+let custPageSize = 25;
 
-function applyRealtimeFilters() {
+function onCustPageSizeChange(val) {
+  custPageSize = Number(val) || 0;
+  custCurrentPage = 1;
+  applyRealtimeFilters(false);
+}
+
+function goToCustPage(page) {
+  custCurrentPage = Math.max(1, Number(page) || 1);
+  applyRealtimeFilters(false);
+  const tbl = document.querySelector('.cust-table');
+  if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderCustPagination(matchedCount, startIdx, endIdx, totalPages) {
+  const bar = document.getElementById('custPaginationBar');
+  const infoEl = document.getElementById('custPaginationInfo');
+  const ctrlEl = document.getElementById('custPaginationControls');
+  if (!bar || !infoEl || !ctrlEl) return;
+
+  if (matchedCount === 0) {
+    infoEl.textContent = 'Menampilkan 0–0 dari 0 pelanggan';
+    ctrlEl.innerHTML = '';
+    return;
+  }
+
+  infoEl.innerHTML = `Menampilkan <strong>${startIdx + 1}–${endIdx}</strong> dari <strong>${matchedCount}</strong> pelanggan`;
+
+  if (totalPages <= 1) {
+    ctrlEl.innerHTML = '';
+    return;
+  }
+
+  const pages = [];
+  const pushPage = (p) => { if (!pages.includes(p)) pages.push(p); };
+  pushPage(1);
+  for (let p = Math.max(2, custCurrentPage - 1); p <= Math.min(totalPages - 1, custCurrentPage + 1); p++) {
+    pushPage(p);
+  }
+  pushPage(totalPages);
+
+  let html = '';
+  html += `<button type="button" class="cust-page-btn" ${custCurrentPage <= 1 ? 'disabled' : ''} onclick="goToCustPage(${custCurrentPage - 1})" title="Halaman Sebelumnya"><i class="bi bi-chevron-left"></i></button>`;
+
+  let prevP = 0;
+  for (const p of pages) {
+    if (prevP && p - prevP > 1) {
+      html += `<span class="cust-page-ellipsis">&hellip;</span>`;
+    }
+    html += `<button type="button" class="cust-page-btn ${p === custCurrentPage ? 'active' : ''}" onclick="goToCustPage(${p})">${p}</button>`;
+    prevP = p;
+  }
+
+  html += `<button type="button" class="cust-page-btn" ${custCurrentPage >= totalPages ? 'disabled' : ''} onclick="goToCustPage(${custCurrentPage + 1})" title="Halaman Berikutnya"><i class="bi bi-chevron-right"></i></button>`;
+  ctrlEl.innerHTML = html;
+}
+
+function applyRealtimeFilters(resetPage = true) {
+  if (resetPage) custCurrentPage = 1;
+
   const queryWords = realtimeSearchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const rows = document.querySelectorAll('.cust-row');
-  let visibleCount = 0;
+  const matchedRows = [];
 
   rows.forEach(row => {
     const searchBlob = (row.getAttribute('data-search') || '').toLowerCase();
@@ -6466,6 +6603,8 @@ function applyRealtimeFilters() {
     let matchConn = true;
     if (realtimeConnFilter) {
       matchConn = (conn === realtimeConnFilter);
+    } else if (currentActiveConnFilter) {
+      matchConn = (conn === currentActiveConnFilter);
     }
 
     // Area filter match
@@ -6487,9 +6626,34 @@ function applyRealtimeFilters() {
     }
 
     const showRow = matchQuery && matchStatus && matchConn && matchArea && matchRouter && matchAuth;
-    row.style.display = showRow ? '' : 'none';
-    if (showRow) visibleCount++;
+    if (showRow) {
+      matchedRows.push(row);
+    } else {
+      row.style.display = 'none';
+    }
   });
+
+  const visibleCount = matchedRows.length;
+  let totalPages = 1;
+  let startIdx = 0;
+  let endIdx = visibleCount;
+
+  if (custPageSize > 0 && visibleCount > 0) {
+    totalPages = Math.max(1, Math.ceil(visibleCount / custPageSize));
+    if (custCurrentPage > totalPages) custCurrentPage = totalPages;
+    startIdx = (custCurrentPage - 1) * custPageSize;
+    endIdx = Math.min(startIdx + custPageSize, visibleCount);
+    matchedRows.forEach((row, idx) => {
+      row.style.display = (idx >= startIdx && idx < endIdx) ? '' : 'none';
+    });
+  } else {
+    custCurrentPage = 1;
+    matchedRows.forEach(row => {
+      row.style.display = '';
+    });
+  }
+
+  renderCustPagination(visibleCount, startIdx, endIdx, totalPages);
 
   // Update counter text
   const totalRows = rows.length;
@@ -6542,7 +6706,11 @@ function updateNocStripActiveStates() {
     const fVal = chip.getAttribute('data-filter-val');
     if (!fType) return;
     if (fType === 'status') {
-      chip.classList.toggle('active', realtimeStatusFilter === fVal);
+      if (fVal === '') {
+        chip.classList.toggle('active', !realtimeStatusFilter && !realtimeConnFilter && !realtimeAuthFilter);
+      } else {
+        chip.classList.toggle('active', realtimeStatusFilter === fVal);
+      }
     } else if (fType === 'conn') {
       chip.classList.toggle('active', realtimeConnFilter === fVal);
     } else if (fType === 'auth') {
@@ -6899,11 +7067,11 @@ function updateLiveConnCounts() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Default is Dashboard; if hash is #data-pelanggan or #directory, switch to Directory
-  if (window.location.hash === '#data-pelanggan' || window.location.hash === '#directory') {
-    switchCustView('directory');
-  } else {
+  // Default is Directory (Data Pelanggan); switch to Dashboard only if hash is #analitik-noc or #dashboard
+  if (window.location.hash === '#analitik-noc' || window.location.hash === '#dashboard') {
     switchCustView('dashboard');
+  } else {
+    switchCustView('directory');
   }
 
   // Setup Realtime Search Listener
@@ -6914,7 +7082,7 @@ document.addEventListener('DOMContentLoaded', () => {
       clearTimeout(searchDebounceTimeout);
       searchDebounceTimeout = setTimeout(() => {
         realtimeSearchQuery = e.target.value;
-        applyRealtimeFilters();
+        applyRealtimeFilters(true);
       }, 120);
     });
   }
@@ -6941,12 +7109,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  applyRealtimeFilters(true);
   updateLiveConnCounts();
   fetchLiveSessions();
 });
 
 window.switchCustView = switchCustView;
 window.applyRealtimeFilters = applyRealtimeFilters;
+window.onCustPageSizeChange = onCustPageSizeChange;
+window.goToCustPage = goToCustPage;
 window.setRealtimeStatusFilter = setRealtimeStatusFilter;
 window.setRealtimeConnFilter = setRealtimeConnFilter;
 window.setRealtimeAuthFilter = setRealtimeAuthFilter;
