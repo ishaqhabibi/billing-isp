@@ -17,6 +17,11 @@ function requireCollectorSession(req, res, next) {
   return res.redirect('/collector/login');
 }
 
+function requireCollectorApi(req, res, next) {
+  if (req.session && req.session.isCollector && req.session.collectorId) return next();
+  return res.status(401).json({ ok: false, message: 'Sesi login kolektor telah berakhir. Silakan login kembali.' });
+}
+
 function company() {
   return getSetting('company_header', 'ISP App');
 }
@@ -467,6 +472,17 @@ router.get('/', requireCollectorSession, (req, res) => {
     logger.warn('Failed to load map targets: ' + errMap.message);
   }
 
+  const savedAutoBillingMsg = String(db.getAppSetting('whatsapp_auto_billing_message', '') || '').trim();
+  const defaultCollectorBcTemplate =
+    `Yth. *{{nama}}*,\n` +
+    `Tagihan layanan internet Anda memasuki *jatuh tempo hari ini*:\n\n` +
+    `• *Paket:* {{paket}}\n` +
+    `• *Periode:* {{rincian}}\n` +
+    `• *Total:* *Rp {{tagihan}}*\n\n` +
+    `Petugas penagihan kami akan berkunjung hari ini untuk pengambilan pembayaran. Jika ingin membayar via *transfer*, silakan balas pesan ini.\n\n` +
+    `*Bionfiber Network*\n` +
+    `_PT. Data Buana Nusantara_`;
+
   res.render('collector/dashboard', {
     title: 'Dashboard Kolektor',
     company: company(),
@@ -487,6 +503,7 @@ router.get('/', requireCollectorSession, (req, res) => {
     myReqs,
     mapTargets,
     collectorAreaList,
+    collectorBcTemplate: savedAutoBillingMsg || defaultCollectorBcTemplate,
     msg: flashMsg(req)
   });
 });
@@ -852,6 +869,227 @@ router.post('/invoice/:id/send-pdf-wa', requireCollectorSession, async (req, res
   } catch (e) {
     return res.json({ success: false, message: 'Error: ' + e.message });
   }
+});
+
+// ─── COLLECTOR WHATSAPP BROADCAST (TAGIHAN HARI INI / AREA KOLEKTOR) ─────────
+if (!global.collectorBroadcastJobs) {
+  global.collectorBroadcastJobs = new Map();
+}
+
+async function checkCollectorWaGatewayReady() {
+  const waEnabled = Boolean(getSetting('whatsapp_enabled', false));
+  if (!waEnabled) {
+    return { ready: false, gatewayType: 'off', reason: 'WhatsApp Gateway belum diaktifkan oleh Admin.' };
+  }
+  const billingAllowed = Boolean(getSetting('whatsapp_billing_to_customer_enabled', true));
+  if (!billingAllowed) {
+    return { ready: false, gatewayType: getSetting('wa_gateway_type', 'baileys'), reason: 'Pengiriman tagihan WA ke pelanggan sedang dinonaktifkan oleh Admin.' };
+  }
+  const gatewayType = String(getSetting('wa_gateway_type', 'baileys') || 'baileys').toLowerCase();
+  if (gatewayType === 'fonnte') {
+    const tok = String(getSetting('fonnte_token', '') || '').trim();
+    return tok
+      ? { ready: true, gatewayType }
+      : { ready: false, gatewayType, reason: 'Token Fonnte belum diisi di Pengaturan WhatsApp Admin.' };
+  }
+  if (gatewayType === 'meta') {
+    const pid = String(getSetting('meta_phone_number_id', '') || '').trim();
+    const tok = String(getSetting('meta_access_token', '') || '').trim();
+    return (pid && tok)
+      ? { ready: true, gatewayType }
+      : { ready: false, gatewayType, reason: 'Kredensial Meta API belum lengkap di Pengaturan WhatsApp Admin.' };
+  }
+  try {
+    const { whatsappStatus } = await import('../services/whatsappBot.mjs');
+    if (whatsappStatus && whatsappStatus.connection === 'open') {
+      return { ready: true, gatewayType: 'baileys' };
+    }
+    return { ready: false, gatewayType: 'baileys', reason: 'Bot WhatsApp (Baileys) belum terhubung / scan QR di panel Admin.' };
+  } catch (e) {
+    return { ready: false, gatewayType: 'baileys', reason: 'Bot WhatsApp tidak tersedia: ' + (e.message || e) };
+  }
+}
+
+router.get('/api/broadcast/preview', requireCollectorApi, async (req, res) => {
+  try {
+    const collectorId = Number(req.session.collectorId || 0);
+    const collector = db.prepare('SELECT id, name, username, area FROM collectors WHERE id = ?').get(collectorId);
+    if (!collector) return res.status(404).json({ ok: false, message: 'Kolektor tidak ditemukan.' });
+
+    const scope = String(req.query.scope || 'today').trim();
+    const areaFilter = String(req.query.area || '').trim();
+    const month = req.query.month ? Number(req.query.month) : undefined;
+    const year = req.query.year ? Number(req.query.year) : undefined;
+
+    const result = collectorNotifSvc.getCollectorBroadcastTargets(collector, { month, year, scope, areaFilter });
+    const gw = await checkCollectorWaGatewayReady();
+    const job = global.collectorBroadcastJobs.get(collectorId) || null;
+
+    return res.json({
+      ok: true,
+      count: result.targets.length,
+      scope: result.scope,
+      month: result.month,
+      year: result.year,
+      todayDay: result.todayDay,
+      gatewayReady: gw.ready,
+      gatewayType: gw.gatewayType,
+      gatewayReason: gw.reason || '',
+      activeJob: job && job.active ? job : null,
+      sample: result.targets.slice(0, 5).map(t => ({
+        name: t.customer_name,
+        phone: t.customer_phone,
+        amount: t.amount
+      }))
+    });
+  } catch (e) {
+    return res.status(500).json({ ok: false, message: e.message });
+  }
+});
+
+router.post('/api/broadcast/start', requireCollectorApi, express.json(), express.urlencoded({ extended: true }), async (req, res) => {
+  try {
+    const collectorId = Number(req.session.collectorId || 0);
+    const collector = db.prepare('SELECT id, name, username, area FROM collectors WHERE id = ?').get(collectorId);
+    if (!collector) return res.status(404).json({ ok: false, message: 'Kolektor tidak ditemukan.' });
+
+    const existing = global.collectorBroadcastJobs.get(collectorId);
+    if (existing && existing.active) {
+      return res.status(409).json({ ok: false, message: 'Broadcast Anda masih berjalan. Silakan tunggu selesai atau hentikan dulu.' });
+    }
+
+    const gw = await checkCollectorWaGatewayReady();
+    if (!gw.ready) {
+      return res.status(400).json({ ok: false, message: gw.reason || 'WhatsApp Gateway belum siap.' });
+    }
+
+    const rawMsg = String(req.body?.message || '').trim();
+    if (!rawMsg) return res.status(400).json({ ok: false, message: 'Isi pesan broadcast tidak boleh kosong.' });
+
+    const scope = String(req.body?.scope || 'today').trim();
+    const areaFilter = String(req.body?.area || '').trim();
+    const month = req.body?.month ? Number(req.body.month) : undefined;
+    const year = req.body?.year ? Number(req.body.year) : undefined;
+    const delaySecRaw = parseInt(req.body?.delay, 10);
+    const defaultDelay = parseInt(getSetting('whatsapp_broadcast_delay', 4), 10) || 4;
+    const delaySec = (Number.isFinite(delaySecRaw) && delaySecRaw >= 2 && delaySecRaw <= 60) ? delaySecRaw : Math.max(2, defaultDelay);
+
+    const { targets, month: resMonth, year: resYear } = collectorNotifSvc.getCollectorBroadcastTargets(collector, { month, year, scope, areaFilter });
+    if (targets.length === 0) {
+      return res.status(400).json({ ok: false, message: 'Tidak ada pelanggan dengan nomor HP valid pada filter yang dipilih.' });
+    }
+
+    const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const periodLabel = `${monthNames[resMonth - 1] || resMonth} ${resYear}`;
+    const compName = company();
+    const colName = collector.name || collector.username || 'Kolektor';
+
+    const jobState = {
+      active: true,
+      stopped: false,
+      total: targets.length,
+      sent: 0,
+      failed: 0,
+      lastRecipient: '',
+      lastError: '',
+      scope,
+      startedAt: new Date().toISOString(),
+      finishedAt: null
+    };
+    global.collectorBroadcastJobs.set(collectorId, jobState);
+
+    (async () => {
+      let parseSpintaxFn = null;
+      try {
+        const botMod = await import('../services/whatsappBot.mjs');
+        if (typeof botMod.parseSpintax === 'function') parseSpintaxFn = botMod.parseSpintax;
+      } catch (_) {}
+
+      const batchSize = 15;
+      const batchPauseMs = 45000;
+      let batchCounter = 0;
+
+      for (let i = 0; i < targets.length; i++) {
+        if (jobState.stopped) break;
+
+        const t = targets[i];
+        jobState.lastRecipient = t.customer_name;
+
+        const waitMs = (delaySec * 1000) + Math.floor(Math.random() * 1500);
+        await new Promise(r => setTimeout(r, waitMs));
+        if (jobState.stopped) break;
+
+        const unpaidInvs = billingSvc.getUnpaidInvoicesByCustomerId(t.customer_id);
+        const totalAmount = unpaidInvs.length > 0
+          ? unpaidInvs.reduce((s, inv) => s + (Number(inv.amount) || 0), 0)
+          : Number(t.amount || 0);
+        const rincianText = unpaidInvs.length > 0
+          ? unpaidInvs.map(inv => `${monthNames[Number(inv.period_month) - 1] || inv.period_month} ${inv.period_year}`).join(', ')
+          : periodLabel;
+        const globalDueDay = Number(getSetting('due_date_day', 20) || 20);
+        const explicitUrl = String(getSetting('public_base_url', '') || '').trim();
+        const portalLink = explicitUrl ? `${explicitUrl.replace(/\/+$/, '')}/customer/login` : '';
+
+        let text = rawMsg
+          .replace(/\{\{nama\}\}/gi, t.customer_name || 'Pelanggan')
+          .replace(/\{\{tagihan\}\}/gi, totalAmount.toLocaleString('id-ID'))
+          .replace(/\{\{paket\}\}/gi, t.package_name || 'Internet')
+          .replace(/\{\{periode\}\}/gi, rincianText)
+          .replace(/\{\{rincian\}\}/gi, rincianText)
+          .replace(/\{\{perusahaan\}\}/gi, compName)
+          .replace(/\{\{kolektor\}\}/gi, colName)
+          .replace(/\{\{area\}\}/gi, t.customer_area || '-')
+          .replace(/\{\{tempo\}\}/gi, t.billing_day ? ('Tgl ' + t.billing_day) : ('Tgl ' + globalDueDay))
+          .replace(/\{\{jatuh_tempo\}\}/gi, String(globalDueDay))
+          .replace(/\{\{tgl_tagih\}\}/gi, String(t.billing_day || globalDueDay))
+          .replace(/\{\{link\}\}/gi, portalLink);
+
+        if (parseSpintaxFn) {
+          text = parseSpintaxFn(text);
+        }
+
+        try {
+          const ok = await whatsappService.sendWhatsAppMessage(t.customer_phone, text);
+          if (ok === false) throw new Error('Pengiriman ditolak oleh gateway WhatsApp');
+          jobState.sent++;
+          batchCounter++;
+          if (batchCounter >= batchSize && i < targets.length - 1 && !jobState.stopped) {
+            batchCounter = 0;
+            await new Promise(r => setTimeout(r, batchPauseMs));
+          }
+        } catch (sendErr) {
+          jobState.failed++;
+          jobState.lastError = sendErr.message || String(sendErr);
+          logger.warn(`[CollectorBroadcast] Gagal kirim ke ${t.customer_name} (${t.customer_phone}): ${jobState.lastError}`);
+        }
+      }
+
+      jobState.active = false;
+      jobState.finishedAt = new Date().toISOString();
+      logger.info(`[CollectorBroadcast] Kolektor ${colName} selesai (${scope}): terkirim=${jobState.sent}, gagal=${jobState.failed}, total=${jobState.total}`);
+    })();
+
+    return res.json({ ok: true, total: targets.length, scope });
+  } catch (e) {
+    return res.status(500).json({ ok: false, message: e.message });
+  }
+});
+
+router.get('/api/broadcast/status', requireCollectorApi, (req, res) => {
+  const collectorId = Number(req.session.collectorId || 0);
+  const job = global.collectorBroadcastJobs.get(collectorId) || {
+    active: false, stopped: false, total: 0, sent: 0, failed: 0, lastRecipient: '', lastError: '', finishedAt: null
+  };
+  return res.json({ ok: true, job });
+});
+
+router.post('/api/broadcast/stop', requireCollectorApi, (req, res) => {
+  const collectorId = Number(req.session.collectorId || 0);
+  const job = global.collectorBroadcastJobs.get(collectorId);
+  if (job && job.active) {
+    job.stopped = true;
+  }
+  return res.json({ ok: true });
 });
 
 module.exports = router;

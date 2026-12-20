@@ -508,6 +508,90 @@ function getCollectorBillingCalendar(collector, options = {}) {
   };
 }
 
+function getCollectorBroadcastTargets(collector, opts = {}) {
+  ensureCollectorPromisesTable();
+  const nowParts = getJakartaNowParts();
+  const month = Math.max(1, Math.min(12, Number(opts.month || nowParts.month) || nowParts.month));
+  const year = Number(opts.year || nowParts.year) || nowParts.year;
+  const todayDay = Math.max(1, Math.min(31, Number(opts.todayDay || nowParts.day) || nowParts.day));
+  const scope = String(opts.scope || 'today').trim().toLowerCase();
+  const areaFilter = String(opts.areaFilter || '').trim();
+
+  const periodYm = `${year}-${String(month).padStart(2, '0')}`;
+  const collectorId = Number(collector.id || 0);
+  const { where, params } = buildCollectorWhereClause(collectorId, collector.area);
+  const deferredSql = getDeferredOrNewInstallSql('c');
+
+  let areaClause = '';
+  const extraParams = [];
+  if (areaFilter && areaFilter.toLowerCase() !== 'all') {
+    areaClause = ' AND LOWER(TRIM(c.area)) = LOWER(TRIM(?))';
+    extraParams.push(areaFilter);
+  }
+
+  let scopeClause = ` AND (i.status = 'unpaid' OR (i.status IS NULL AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted','inactive') AND NOT ${deferredSql}))`;
+  extraParams.push(periodYm, periodYm);
+
+  if (scope === 'today') {
+    scopeClause += ' AND COALESCE(cp.promised_day, c.billing_day, c.isolate_day) = ?';
+    extraParams.push(todayDay);
+  } else if (scope === 'multi') {
+    scopeClause += `
+      AND c.id IN (
+        SELECT customer_id FROM invoices
+        WHERE status = 'unpaid'
+        GROUP BY customer_id
+        HAVING COUNT(1) > 1
+      )
+    `;
+  }
+
+  const rows = db.prepare(`
+    SELECT c.id as customer_id,
+           c.name as customer_name,
+           c.phone as customer_phone,
+           c.area as customer_area,
+           c.status as customer_status,
+           COALESCE(cp.promised_day, c.billing_day, c.isolate_day) as billing_day,
+           p.name as package_name,
+           COALESCE(i.amount, p.price, 0) as amount,
+           i.id as invoice_id,
+           i.status as invoice_status
+    FROM customers c
+    LEFT JOIN packages p ON c.package_id = p.id
+    LEFT JOIN invoices i ON i.customer_id = c.id AND i.period_month = ? AND i.period_year = ?
+    ${getPromiseJoinSql('cp')}
+    WHERE ${where}${areaClause}
+      AND COALESCE(c.status,'active') NOT IN ('frozen','disconnected','deleted','inactive')
+      AND (i.status IS NULL OR i.status != 'paid')
+      ${scopeClause}
+    ORDER BY c.name ASC, c.id ASC
+  `).all(month, year, month, year, ...params, ...extraParams);
+
+  const seenPhones = new Set();
+  const targets = [];
+  for (const r of rows) {
+    const rawPhone = String(r.customer_phone || '').trim();
+    let digits = rawPhone.replace(/\D/g, '');
+    if (!digits || digits.length < 9) continue;
+    if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+    if (seenPhones.has(digits)) continue;
+    seenPhones.add(digits);
+    targets.push({
+      customer_id: Number(r.customer_id),
+      customer_name: r.customer_name || 'Pelanggan',
+      customer_phone: rawPhone,
+      wa_digits: digits,
+      customer_area: r.customer_area || '',
+      package_name: r.package_name || 'Internet',
+      amount: Number(r.amount || 0),
+      billing_day: Number(r.billing_day || 0) || null,
+      invoice_id: r.invoice_id ? Number(r.invoice_id) : null
+    });
+  }
+  return { month, year, todayDay, scope, targets };
+}
+
 module.exports = {
   DEFAULT_COLLECTOR_NOTIF_TEMPLATE,
   ensureCollectorPromisesTable,
@@ -517,6 +601,7 @@ module.exports = {
   buildCollectorWhereClause,
   getCollectorDailyStats,
   getCollectorBillingCalendar,
+  getCollectorBroadcastTargets,
   formatCollectorMessage,
   sendDailyCollectorNotifications
 };

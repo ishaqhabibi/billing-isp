@@ -3275,6 +3275,21 @@
                 </a>
               </div>
 
+              <!-- Quick Collector WhatsApp Broadcast Strip -->
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; margin-bottom:12px; border-radius:16px; background:linear-gradient(135deg, rgba(16,185,129,0.12), rgba(5,150,105,0.06)); border:1px solid rgba(16,185,129,0.28);">
+                <div style="min-width:0;">
+                  <div style="font-size:12.5px; font-weight:800; color:var(--m3-on-surface); display:flex; align-items:center; gap:6px;">
+                    <i class="bi bi-megaphone-fill text-success"></i> Broadcast Tagihan WA
+                  </div>
+                  <div style="font-size:11px; color:var(--m3-on-surface-variant); margin-top:1px;">
+                    Kirim pengingat otomatis ke <strong><%= Number(summary?.today_count || 0) %></strong> penagihan hari ini
+                  </div>
+                </div>
+                <button type="button" onclick="openCollectorBroadcastModal()" class="btn btn-sm btn-success" style="border-radius:12px; font-weight:800; font-size:12px; padding:7px 12px; white-space:nowrap; box-shadow:0 3px 10px rgba(16,185,129,0.25);">
+                  <i class="bi bi-whatsapp me-1"></i> Broadcast
+                </button>
+              </div>
+
               <!-- Material 3 Search Bar -->
               <form method="GET" action="/collector" class="m3-search-bar-wrap">
                 <input type="hidden" name="scope" value="<%= curScope %>">
@@ -4447,6 +4462,93 @@
             </div>
             <span>Keluar dari Akun</span>
           </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6D. SLIDE-UP BOTTOM SHEET (BROADCAST TAGIHAN WA KOLEKTOR) -->
+    <div class="modal-custom-backdrop" id="collectorBroadcastModal" onclick="if(event.target === this) closeCollectorBroadcastModal()">
+      <div class="modal-custom-box">
+        <div class="sheet-drag-handle-wrapper" onclick="closeCollectorBroadcastModal()" title="Tutup lembar">
+          <div class="sheet-drag-handle"></div>
+        </div>
+
+        <div style="padding: 14px 22px 14px; border-bottom: 1px solid var(--m3-outline-variant); display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div>
+            <div style="font-weight: 800; font-size: 16px; color: var(--m3-on-surface); display:flex; align-items:center; gap:7px;">
+              <i class="bi bi-whatsapp text-success"></i> Broadcast Pengingat Tagihan
+            </div>
+            <div style="font-size: 12px; color: var(--m3-on-surface-variant); margin-top: 2px;">
+              Kirim pesan tagihan WhatsApp massal ke pelanggan area Anda
+            </div>
+          </div>
+          <span id="colBcTargetBadge" class="badge bg-success-subtle text-success" style="font-size:11.5px; font-weight:800; padding:6px 10px; border-radius:99px;">
+            0 penerima
+          </span>
+        </div>
+
+        <div style="padding: 16px 20px 24px; max-height: calc(88vh - 82px); overflow-y: auto;">
+          <div id="colBcGatewayAlert" style="display:none; padding:10px 12px; border-radius:12px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#ef4444; font-size:12px; font-weight:700; margin-bottom:12px;">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i> <span id="colBcGatewayAlertText">-</span>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-8">
+              <label style="font-size:12px; font-weight:700; color:var(--m3-on-surface); margin-bottom:5px; display:block;">Target Pelanggan</label>
+              <select id="colBcScope" class="form-select form-select-sm" style="border-radius:12px; font-size:12.5px; font-weight:700; padding:8px 10px;" onchange="loadCollectorBroadcastPreview()">
+                <option value="today" selected>Tagihan Hari Ini (<%= Number(summary?.today_count || 0) %>)</option>
+                <option value="unpaid">Semua Belum Bayar (<%= Number(summary?.unpaid_count || 0) %>)</option>
+                <option value="multi">Menunggak &gt; 1 Bulan (<%= Number(summary?.multi_customer_count || 0) %>)</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <label style="font-size:12px; font-weight:700; color:var(--m3-on-surface); margin-bottom:5px; display:block;">Jeda (Detik)</label>
+              <input id="colBcDelay" type="number" class="form-control form-control-sm" value="4" min="2" max="60" style="border-radius:12px; font-size:12.5px; font-weight:700; padding:8px 10px;">
+            </div>
+          </div>
+
+          <div id="colBcSampleWrap" style="display:none; font-size:11.5px; color:var(--m3-on-surface-variant); background:rgba(148,163,184,0.1); border-radius:10px; padding:8px 10px; margin-bottom:12px;">
+            <strong>Contoh penerima:</strong> <span id="colBcSampleList">-</span>
+          </div>
+
+          <div class="mb-3">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:5px;">
+              <label style="font-size:12px; font-weight:700; color:var(--m3-on-surface);">Format Pesan WhatsApp</label>
+              <button type="button" onclick="resetCollectorBroadcastTemplate()" style="border:none; background:transparent; color:#10b981; font-size:11.5px; font-weight:700; padding:0;">
+                <i class="bi bi-arrow-counterclockwise"></i> Reset Format
+              </button>
+            </div>
+            <textarea id="colBcMessage" rows="7" class="form-control" style="border-radius:14px; font-size:12.5px; line-height:1.45;"></textarea>
+            <div style="font-size:11px; color:var(--m3-on-surface-variant); margin-top:6px; line-height:1.45;">
+              Variabel otomatis: <b>{{nama}}</b>, <b>{{paket}}</b>, <b>{{rincian}}</b>, <b>{{tagihan}}</b>, <b>{{kolektor}}</b>, <b>{{tempo}}</b>.
+            </div>
+          </div>
+
+          <!-- Progress Box -->
+          <div id="colBcProgressBox" style="display:none; padding:12px 14px; border-radius:14px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); margin-bottom:14px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; font-size:12.5px; font-weight:800; margin-bottom:6px;">
+              <span id="colBcProgressTitle"><i class="bi bi-send-check me-1 text-success"></i> Mengirim...</span>
+              <span id="colBcProgressCounter">0 / 0</span>
+            </div>
+            <div class="progress" style="height:8px; border-radius:99px; background:rgba(148,163,184,0.22); margin-bottom:6px;">
+              <div id="colBcProgressBar" class="progress-bar bg-success" role="progressbar" style="width:0%; transition:width 0.3s ease;"></div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; font-size:11px; color:var(--m3-on-surface-variant);">
+              <span id="colBcProgressDetail">Menyiapkan antrean...</span>
+              <button type="button" id="btnStopColBc" onclick="stopCollectorBroadcast()" class="btn btn-sm btn-outline-danger" style="display:none; padding:2px 8px; font-size:11px; border-radius:8px; font-weight:700;">
+                Hentikan
+              </button>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px;">
+            <button type="button" onclick="closeCollectorBroadcastModal()" class="btn btn-outline-secondary" style="border-radius:14px; font-weight:700; font-size:13px; padding:11px 16px;">
+              Tutup
+            </button>
+            <button type="button" id="btnStartColBc" onclick="startCollectorBroadcast()" class="btn btn-success" style="flex:1; border-radius:14px; font-weight:800; font-size:13.5px; padding:11px 16px;">
+              <i class="bi bi-send-fill me-1"></i> Mulai Broadcast Tagihan
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -6066,6 +6168,195 @@
           </div>
         `;
       }).join('');
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // COLLECTOR WHATSAPP BROADCAST MODAL & POLLING
+    // ══════════════════════════════════════════════════════════════
+    const COL_BC_DEFAULT_MSG = <%- JSON.stringify(typeof collectorBcTemplate !== 'undefined' && collectorBcTemplate ? collectorBcTemplate : 'Yth. *{{nama}}*,\nTagihan layanan internet Anda memasuki *jatuh tempo hari ini*:\n\n• *Paket:* {{paket}}\n• *Periode:* {{rincian}}\n• *Total:* *Rp {{tagihan}}*\n\nPetugas penagihan kami akan berkunjung hari ini untuk pengambilan pembayaran. Jika ingin membayar via *transfer*, silakan balas pesan ini.\n\n*Bionfiber Network*\n_PT. Data Buana Nusantara_') %>;
+    let colBcPollTimer = null;
+
+    function resetCollectorBroadcastTemplate() {
+      const ta = document.getElementById('colBcMessage');
+      if (ta) ta.value = COL_BC_DEFAULT_MSG;
+    }
+
+    function openCollectorBroadcastModal() {
+      const ta = document.getElementById('colBcMessage');
+      if (ta && !ta.value.trim()) {
+        ta.value = COL_BC_DEFAULT_MSG;
+      }
+      const modal = document.getElementById('collectorBroadcastModal');
+      if (modal) modal.classList.add('show');
+      loadCollectorBroadcastPreview();
+      pollCollectorBroadcastStatus();
+    }
+
+    function closeCollectorBroadcastModal() {
+      const modal = document.getElementById('collectorBroadcastModal');
+      if (modal) modal.classList.remove('show');
+      if (colBcPollTimer) {
+        clearInterval(colBcPollTimer);
+        colBcPollTimer = null;
+      }
+    }
+
+    async function loadCollectorBroadcastPreview() {
+      const scope = document.getElementById('colBcScope')?.value || 'today';
+      const area = (window.currentActiveArea && window.currentActiveArea !== 'all') ? window.currentActiveArea : '';
+      const badgeEl = document.getElementById('colBcTargetBadge');
+      const alertBox = document.getElementById('colBcGatewayAlert');
+      const alertText = document.getElementById('colBcGatewayAlertText');
+      const sampleWrap = document.getElementById('colBcSampleWrap');
+      const sampleList = document.getElementById('colBcSampleList');
+      const startBtn = document.getElementById('btnStartColBc');
+
+      if (badgeEl) badgeEl.textContent = 'Memuat...';
+      try {
+        const qs = new URLSearchParams({
+          scope,
+          month: '<%= Number(month) %>',
+          year: '<%= Number(year) %>',
+          area
+        });
+        const res = await fetch('/collector/api/broadcast/preview?' + qs.toString(), { credentials: 'same-origin' });
+        const json = await res.json();
+        if (!res.ok || !json.ok) throw new Error(json.message || 'Gagal memuat target');
+
+        if (badgeEl) badgeEl.textContent = `${json.count} penerima WA`;
+        if (alertBox && alertText) {
+          if (!json.gatewayReady) {
+            alertText.textContent = json.gatewayReason || 'Gateway WhatsApp belum siap.';
+            alertBox.style.display = 'block';
+          } else {
+            alertBox.style.display = 'none';
+          }
+        }
+        if (sampleWrap && sampleList) {
+          if (Array.isArray(json.sample) && json.sample.length > 0) {
+            sampleList.textContent = json.sample.map(s => `${s.name} (Rp ${Number(s.amount || 0).toLocaleString('id-ID')})`).join(', ') + (json.count > 5 ? `, +${json.count - 5} lainnya` : '');
+            sampleWrap.style.display = 'block';
+          } else {
+            sampleWrap.style.display = 'none';
+          }
+        }
+        if (startBtn && (!json.activeJob || !json.activeJob.active)) {
+          startBtn.disabled = (!json.gatewayReady || json.count === 0);
+        }
+      } catch (err) {
+        if (badgeEl) badgeEl.textContent = 'Error';
+        if (alertBox && alertText) {
+          alertText.textContent = err.message;
+          alertBox.style.display = 'block';
+        }
+      }
+    }
+
+    async function startCollectorBroadcast() {
+      const scope = document.getElementById('colBcScope')?.value || 'today';
+      const area = (window.currentActiveArea && window.currentActiveArea !== 'all') ? window.currentActiveArea : '';
+      const delay = Number(document.getElementById('colBcDelay')?.value || 4);
+      const message = (document.getElementById('colBcMessage')?.value || '').trim();
+      const startBtn = document.getElementById('btnStartColBc');
+
+      if (!message) {
+        alert('Isi pesan WhatsApp tidak boleh kosong.');
+        return;
+      }
+      if (!confirm('Kirim broadcast pengingat tagihan ke daftar pelanggan terpilih sekarang?')) return;
+
+      if (startBtn) startBtn.disabled = true;
+      try {
+        const res = await fetch('/collector/api/broadcast/start', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            scope,
+            area,
+            delay,
+            message,
+            month: '<%= Number(month) %>',
+            year: '<%= Number(year) %>'
+          })
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          if (startBtn) startBtn.disabled = false;
+          alert(json.message || 'Gagal memulai broadcast');
+          return;
+        }
+        pollCollectorBroadcastStatus();
+      } catch (err) {
+        if (startBtn) startBtn.disabled = false;
+        alert('Error: ' + err.message);
+      }
+    }
+
+    async function stopCollectorBroadcast() {
+      if (!confirm('Hentikan proses broadcast yang sedang berjalan?')) return;
+      try {
+        await fetch('/collector/api/broadcast/stop', { method: 'POST', credentials: 'same-origin' });
+        pollCollectorBroadcastStatus();
+      } catch (_) {}
+    }
+
+    async function pollCollectorBroadcastStatus() {
+      const box = document.getElementById('colBcProgressBox');
+      const titleEl = document.getElementById('colBcProgressTitle');
+      const cntEl = document.getElementById('colBcProgressCounter');
+      const barEl = document.getElementById('colBcProgressBar');
+      const detEl = document.getElementById('colBcProgressDetail');
+      const stopBtn = document.getElementById('btnStopColBc');
+      const startBtn = document.getElementById('btnStartColBc');
+
+      const updateOnce = async () => {
+        try {
+          const res = await fetch('/collector/api/broadcast/status', { credentials: 'same-origin' });
+          const json = await res.json();
+          if (!res.ok || !json.ok || !json.job) return false;
+          const j = json.job;
+          if (!j.active && j.total === 0) {
+            if (box) box.style.display = 'none';
+            return false;
+          }
+          if (box) box.style.display = 'block';
+          const done = Number(j.sent || 0) + Number(j.failed || 0);
+          const total = Math.max(1, Number(j.total || 0));
+          const pct = Math.min(100, Math.round((done / total) * 100));
+          if (cntEl) cntEl.textContent = `${done} / ${j.total}`;
+          if (barEl) barEl.style.width = pct + '%';
+
+          if (j.active) {
+            if (titleEl) titleEl.innerHTML = '<i class="bi bi-send me-1 text-success"></i> Mengirim Broadcast...';
+            if (detEl) detEl.textContent = `Terkirim: ${j.sent} • Gagal: ${j.failed}` + (j.lastRecipient ? ` • Tujuan: ${j.lastRecipient}` : '');
+            if (stopBtn) stopBtn.style.display = 'inline-block';
+            if (startBtn) startBtn.disabled = true;
+            return true;
+          } else {
+            if (titleEl) titleEl.innerHTML = j.stopped
+              ? '<i class="bi bi-stop-circle me-1 text-warning"></i> Broadcast Dihentikan'
+              : '<i class="bi bi-check-circle-fill me-1 text-success"></i> Broadcast Selesai';
+            if (detEl) detEl.textContent = `Terkirim: ${j.sent} • Gagal: ${j.failed}` + (j.lastError && j.failed > 0 ? ` (${j.lastError})` : '');
+            if (stopBtn) stopBtn.style.display = 'none';
+            if (startBtn) startBtn.disabled = false;
+            return false;
+          }
+        } catch (_) {
+          return false;
+        }
+      };
+
+      const isActive = await updateOnce();
+      if (isActive && !colBcPollTimer) {
+        colBcPollTimer = setInterval(async () => {
+          const still = await updateOnce();
+          if (!still && colBcPollTimer) {
+            clearInterval(colBcPollTimer);
+            colBcPollTimer = null;
+          }
+        }, 2000);
+      }
     }
 
     if (window.location.hash === '#kalender') {
