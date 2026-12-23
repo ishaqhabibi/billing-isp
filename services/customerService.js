@@ -547,6 +547,11 @@ function getAllPackages(routerId = null) {
   }
 }
 
+function getPackageMikrotikProfile(pkg) {
+  if (!pkg) return '';
+  return String(pkg.mikrotik_profile || '').trim() || String(pkg.name || '').trim() || '';
+}
+
 function getPackageById(id) {
   return db.prepare('SELECT * FROM packages WHERE id=?').get(id);
 }
@@ -572,10 +577,11 @@ function createPackage(data) {
   const billingType = (data.billing_type === 'prepaid') ? 'prepaid' : 'postpaid';
   const durationDays = Math.max(1, parseInt(data.duration_days, 10) || 30);
   const isActive = (data.is_active === '0' || data.is_active === 0) ? 0 : 1;
+  const mikrotikProfile = data.mikrotik_profile ? String(data.mikrotik_profile).trim() : null;
 
   return db.prepare(`
     INSERT INTO packages (
-      name, price, promo_price, promo_cycles, prorate_first_invoice,
+      name, mikrotik_profile, price, promo_price, promo_cycles, prorate_first_invoice,
       speed_down, speed_up, speed_down_upto, speed_up_upto,
       use_night_speed, night_profile_name, night_speed_down, night_speed_up, 
       use_fup, fup_profile_name, fup_limit_gb, fup_speed_down, 
@@ -583,9 +589,9 @@ function createPackage(data) {
       billing_type, duration_days,
       use_ppn, ppn_percentage, use_uso, uso_percentage, router_id
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
-    data.name, parseInt(data.price) || 0, promoPrice, promoCycles, prorateFirst,
+    data.name, mikrotikProfile, parseInt(data.price) || 0, promoPrice, promoCycles, prorateFirst,
     down, up, down_upto, up_upto,
     data.use_night_speed ? 1 : 0, data.night_profile_name || null, n_down, n_up,
     data.use_fup ? 1 : 0, data.fup_profile_name || null, f_limit, f_down,
@@ -620,10 +626,13 @@ function updatePackage(id, data) {
   const routerId = data.router_id ? parseInt(data.router_id, 10) : null;
   const billingType = (data.billing_type === 'prepaid') ? 'prepaid' : 'postpaid';
   const durationDays = Math.max(1, parseInt(data.duration_days, 10) || 30);
+  const mikrotikProfile = data.mikrotik_profile !== undefined
+    ? (data.mikrotik_profile ? String(data.mikrotik_profile).trim() : null)
+    : undefined;
 
   return db.prepare(`
     UPDATE packages 
-    SET name=?, price=?, promo_price=?, promo_cycles=?, prorate_first_invoice=?,
+    SET name=?, mikrotik_profile=COALESCE(?, mikrotik_profile), price=?, promo_price=?, promo_cycles=?, prorate_first_invoice=?,
         speed_down=?, speed_up=?, speed_down_upto=?, speed_up_upto=?,
         use_night_speed=?, night_profile_name=?, night_speed_down=?, night_speed_up=?, 
         use_fup=?, fup_profile_name=?, fup_limit_gb=?, fup_speed_down=?, 
@@ -632,7 +641,7 @@ function updatePackage(id, data) {
         use_ppn=?, ppn_percentage=?, use_uso=?, uso_percentage=?, router_id=?
     WHERE id=?
   `).run(
-    data.name, parseInt(data.price) || 0, promoPrice, promoCycles, prorateFirst,
+    data.name, mikrotikProfile !== undefined ? (mikrotikProfile || '') : null, parseInt(data.price) || 0, promoPrice, promoCycles, prorateFirst,
     down, up, down_upto, up_upto,
     data.use_night_speed ? 1 : 0, data.night_profile_name || null, n_down, n_up,
     data.use_fup ? 1 : 0, data.fup_profile_name || null, f_limit, f_down,
@@ -927,7 +936,7 @@ async function activateCustomer(id, targetStatus = 'active', options = {}) {
       }
     } else if (customer.connection_type === 'hotspot' && customer.hotspot_username) {
       const pkg = getPackageById(customer.package_id);
-      const targetProfile = String(customer.hotspot_profile || '').trim() || (pkg ? pkg.name : '');
+      const targetProfile = String(customer.hotspot_profile || '').trim() || getPackageMikrotikProfile(pkg);
       await mikrotikSvc.upsertHotspotUser({
         username: String(customer.hotspot_username || '').trim(),
         password: String(customer.hotspot_password || '').trim(),
@@ -1064,7 +1073,7 @@ async function topupCustomerBalance(customerId, amount, note = '', actorName = '
 
 module.exports = {
   getAllCustomers, getAllCustomerAreas, getCustomerById, createCustomer, updateCustomer, deleteCustomer, getCustomerStats,
-  getAllPackages, getPackageById, createPackage, updatePackage, deletePackage,
+  getAllPackages, getPackageById, getPackageMikrotikProfile, createPackage, updatePackage, deletePackage,
   suspendCustomer, freezeCustomer, unfreezeCustomer, activateCustomer, findCustomerByAny, updateCustomerCablePath,
   resetPromoCyclesUsed, getEffectiveRouterId, topupCustomerBalance
 };

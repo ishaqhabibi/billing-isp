@@ -631,15 +631,20 @@
         <!-- TAB 1: INFORMASI & TARIF -->
         <div class="mo-tab-content active" id="add_tab_general">
           <div class="fg">
-            <label class="fl"><%= t('admin.packages.form.name_profile', 'Nama Paket') %> *</label>
+            <label class="fl"><%= t('admin.packages.form.name_profile', 'Nama Paket (Billing / Invoice)') %> *</label>
+            <input class="fc" name="name" id="add_name" required placeholder="<%= t('admin.packages.form.type_manual', 'Misal: Home Lite 20 Mbps') %>">
+          </div>
+
+          <div class="fg">
+            <label class="fl">PPP Profile MikroTik <span class="text-muted" style="font-weight:400;font-size:11px;">(Opsional, jika beda dengan Nama Paket)</span></label>
             <div style="display:flex;gap:8px">
-              <select class="fs" id="add_profile_select" style="max-width:210px" onchange="document.getElementById('add_name').value=this.value">
+              <select class="fs" id="add_profile_select" style="max-width:210px" onchange="document.getElementById('add_mikrotik_profile').value=this.value">
                 <option value=""><%= t('admin.packages.form.pick_from_mikrotik', '-- Pilih dari MikroTik --') %></option>
               </select>
-              <input class="fc" name="name" id="add_name" required placeholder="<%= t('admin.packages.form.type_manual', 'Atau ketik nama paket manual...') %>">
+              <input class="fc" name="mikrotik_profile" id="add_mikrotik_profile" placeholder="Kosong = sama dengan Nama Paket">
             </div>
             <small class="text-muted" style="font-size:11px;display:block;margin-top:3px;">
-              💡 <em>Jika menggunakan MikroTik PPP/Hotspot, samakan dengan nama PPP Profile Anda.</em>
+              💡 <em>Isi sesuai nama PPP Profile di MikroTik (misal <code>INET-20M</code>) agar nama komersial paket di billing bisa berbeda.</em>
             </small>
           </div>
 
@@ -904,12 +909,17 @@
         <!-- TAB 1: INFORMASI & TARIF (EDIT) -->
         <div class="mo-tab-content active" id="edit_tab_general">
           <div class="fg">
-            <label class="fl"><%= t('admin.packages.form.name_profile', 'Nama Paket') %> *</label>
+            <label class="fl"><%= t('admin.packages.form.name_profile', 'Nama Paket (Billing / Invoice)') %> *</label>
+            <input class="fc" name="name" id="e_name" required>
+          </div>
+
+          <div class="fg">
+            <label class="fl">PPP Profile MikroTik <span class="text-muted" style="font-weight:400;font-size:11px;">(Opsional, jika beda dengan Nama Paket)</span></label>
             <div style="display:flex;gap:8px">
-              <select class="fs" id="e_profile_select" style="max-width:210px" onchange="document.getElementById('e_name').value=this.value">
+              <select class="fs" id="e_profile_select" style="max-width:210px" onchange="document.getElementById('e_mikrotik_profile').value=this.value">
                 <option value=""><%= t('admin.packages.form.pick_from_mikrotik', '-- Pilih dari MikroTik --') %></option>
               </select>
-              <input class="fc" name="name" id="e_name" required>
+              <input class="fc" name="mikrotik_profile" id="e_mikrotik_profile" placeholder="Kosong = sama dengan Nama Paket">
             </div>
           </div>
 
@@ -1183,6 +1193,9 @@ function editPkg(idx) {
   if (!p) return;
   document.getElementById('editForm').action = '/admin/packages/' + p.id + '/update';
   document.getElementById('e_name').value = p.name || '';
+  if (document.getElementById('e_mikrotik_profile')) {
+    document.getElementById('e_mikrotik_profile').value = p.mikrotik_profile || '';
+  }
   document.getElementById('e_router_id').value = p.router_id || '';
   document.getElementById('e_price').value = p.price || 0;
   document.getElementById('e_promo_price').value = (p.promo_price != null && p.promo_price !== '') ? p.promo_price : '';

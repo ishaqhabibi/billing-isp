@@ -69,16 +69,17 @@ function getAddonsByCustomerId(customerId, limit = 20) {
  * - Jika tidak ada -> gunakan nama paket induknya.
  */
 function getEffectiveProfileForCustomer(customer, pkg) {
-  if (!customer) return pkg ? pkg.name : 'default';
+  const baseProfile = pkg ? (String(pkg.mikrotik_profile || '').trim() || pkg.name) : 'default';
+  if (!customer) return baseProfile;
   const st = String(customer.status || 'active').toLowerCase();
   if (st === 'suspended' || st === 'isolated' || st === 'inactive') {
-    return pkg ? pkg.name : 'default';
+    return baseProfile;
   }
   const activeAddon = getActiveAddonByCustomerId(customer.id);
   if (activeAddon && activeAddon.addon_profile) {
     return activeAddon.addon_profile;
   }
-  return pkg ? pkg.name : 'default';
+  return baseProfile;
 }
 
 /**
@@ -266,7 +267,9 @@ async function cancelCustomerAddon(customerId, addonId = null, actorName = 'Admi
   const pkg = customer.package_id
     ? db.prepare('SELECT * FROM packages WHERE id = ?').get(customer.package_id)
     : null;
-  const restoreProfile = (pkg && pkg.name) ? pkg.name : (activeAddon.original_profile || 'default');
+  const restoreProfile = (pkg && (pkg.mikrotik_profile || pkg.name))
+    ? (String(pkg.mikrotik_profile || '').trim() || pkg.name)
+    : (activeAddon.original_profile || 'default');
 
   await syncCustomerProfileToNetwork(customer, restoreProfile);
 
@@ -293,7 +296,8 @@ async function processExpiredAddons() {
   const expiredRows = db.prepare(`
     SELECT a.*, c.id as cust_id, c.name as customer_name, c.pppoe_username, c.router_id,
            c.connection_type, c.status as customer_status, c.is_radius, c.package_id,
-           p.name as package_name
+           p.name as package_name,
+           p.mikrotik_profile as package_mikrotik_profile
     FROM customer_addons a
     JOIN customers c ON c.id = a.customer_id
     LEFT JOIN packages p ON p.id = c.package_id
@@ -315,7 +319,7 @@ async function processExpiredAddons() {
       const st = String(row.customer_status || 'active').toLowerCase();
       // Hanya pulihkan ke profil normal jika akun pelanggan aktif (jangan buka akun yang sedang terisolir!)
       if (st === 'active' || st === 'ditangguhkan') {
-        const restoreProfile = row.package_name || row.original_profile || 'default';
+        const restoreProfile = String(row.package_mikrotik_profile || '').trim() || row.package_name || row.original_profile || 'default';
         await syncCustomerProfileToNetwork({
           id: row.cust_id,
           pppoe_username: row.pppoe_username,

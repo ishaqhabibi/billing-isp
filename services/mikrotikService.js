@@ -525,7 +525,16 @@ async function setPppoeProfile(username, profileName, routerId = null, comment =
 
     if (Object.keys(updatePayload).length > 0) {
       logger.info(`[MikroTik] Updating secret for ${username}: ${JSON.stringify(updatePayload)}`);
-      await secretMenu.set(updatePayload, secretId);
+      try {
+        await secretMenu.set(updatePayload, secretId);
+      } catch (setErr) {
+        if (profileChanged && updatePayload.comment) {
+          logger.warn(`[MikroTik] Gagal set profile "${profileName}" untuk ${username} (${setErr.message}), mencoba simpan comment saja...`);
+          await secretMenu.set({ comment: updatePayload.comment }, secretId);
+        } else {
+          throw setErr;
+        }
+      }
       listCache.delete(cacheKey(routerId, 'pppoeSecrets'));
       listCache.delete(cacheKey(routerId, 'pppoeActive'));
     } else {

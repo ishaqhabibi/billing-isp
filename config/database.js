@@ -1302,6 +1302,11 @@ try {
   if (!custCols.some(c => c.name === 'billing_start_month')) {
     db.exec("ALTER TABLE customers ADD COLUMN billing_start_month TEXT DEFAULT NULL");
   }
+
+  const pkgCols = db.prepare("PRAGMA table_info(packages)").all();
+  if (!pkgCols.some(c => c.name === 'mikrotik_profile')) {
+    db.exec("ALTER TABLE packages ADD COLUMN mikrotik_profile TEXT DEFAULT NULL");
+  }
   db.exec("CREATE INDEX IF NOT EXISTS idx_customers_genieacs_autopush ON customers(genieacs_auto_push)");
 
   // Optical power measurement audit trail & history table

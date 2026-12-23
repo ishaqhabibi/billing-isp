@@ -3060,7 +3060,7 @@ router.post('/customers', requireAdminSession, (req, res, next) => {
         targetProfile = activeAddonProfile;
       } else if (req.body.package_id) {
         const pkg = customerSvc.getPackageById(req.body.package_id);
-        if (pkg) targetProfile = pkg.name;
+        if (pkg) targetProfile = customerSvc.getPackageMikrotikProfile(pkg);
       }
 
       if (pppoeSource === 'mikrotik') {
